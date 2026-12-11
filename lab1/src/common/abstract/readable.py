@@ -11,7 +11,7 @@ Module: common.abstract.readable
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Self, TextIO
+from typing import ClassVar, Self, TextIO
 
 # ---------------------------------------------------------------------------
 # Classes
@@ -24,6 +24,8 @@ class Readable(ABC):
     :meth:`from_stream` и :meth:`from_string` предоставляются базовым
     классом.
     """
+
+    _strip_input: ClassVar[bool] = True
 
     # -----------------------------------------------------------------------
     # Abstract methods
@@ -61,8 +63,7 @@ class Readable(ABC):
         Raises:
             ValueError: Если содержимое потока не соответствует формату.
         """
-        content: str = stream.read().strip()
-        return cls._parse(content)
+        return cls.from_string(stream.read())
 
     @classmethod
     def from_string(cls, text: str) -> Self:
@@ -77,4 +78,4 @@ class Readable(ABC):
         Raises:
             ValueError: Если строка не соответствует формату.
         """
-        return cls._parse(text.strip())
+        return cls._parse(text.strip() if cls._strip_input else text)

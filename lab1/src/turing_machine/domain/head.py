@@ -10,6 +10,10 @@ Module: turing_machine.domain.head
 
 from __future__ import annotations
 
+from typing import Self
+
+from common.abstract.readable import Readable
+from common.abstract.writable import Writable
 from common.constants import DEFAULT_HEAD_POSITION
 from turing_machine.domain.direction import Direction
 
@@ -17,7 +21,7 @@ from turing_machine.domain.direction import Direction
 # Classes
 # ---------------------------------------------------------------------------
 
-class Head:
+class Head(Readable, Writable):
     """Каретка машины Тьюринга — позиция на ленте.
 
     Каретка не хранит содержимое ленты; её задача — знать текущую
@@ -39,6 +43,13 @@ class Head:
             position: Начальная позиция каретки.
         """
         self._position: int = position
+
+    @classmethod
+    def _parse(cls, text: str) -> Self:
+        """Прочитать строку вида ``Head(position=-1)`` или целое число."""
+        if text.startswith("Head(position=") and text.endswith(")"):
+            text = text.removeprefix("Head(position=").removesuffix(")")
+        return cls(int(text))
 
     # -----------------------------------------------------------------------
     # Properties
@@ -115,14 +126,6 @@ class Head:
         if not isinstance(other, Head):
             return NotImplemented
         return self._position == other._position
-
-    def __hash__(self) -> int:
-        """Вернуть хеш позиции каретки.
-
-        Returns:
-            Целое число — хеш позиции.
-        """
-        return hash(self._position)
 
     def __str__(self) -> str:
         """Вернуть текстовое представление позиции.

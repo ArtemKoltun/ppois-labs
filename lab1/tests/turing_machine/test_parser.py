@@ -9,11 +9,20 @@ Module: tests.turing_machine.test_parser
 # ---------------------------------------------------------------------------
 
 import json
+from collections.abc import Callable
+from copy import copy, deepcopy
 from pathlib import Path
 
 import pytest
 
+from common.domain.alphabet import Alphabet
+from common.enums.machine_status import MachineStatus
+from turing_machine.domain.direction import Direction
+from turing_machine.domain.head import Head
 from turing_machine.domain.machine import TuringMachine
+from turing_machine.domain.program import Program
+from turing_machine.domain.transition import Transition
+from turing_machine.domain.unbounded_tape import UnboundedTape
 from turing_machine.io.parser import load_machine, save_machine
 
 # ---------------------------------------------------------------------------
@@ -103,6 +112,60 @@ class TestSaveMachine:
         restored: TuringMachine = load_machine(path)
         assert restored.state == original.state
         assert str(restored.tape) == str(original.tape)
+
+    def test_read_existing_description_starts_at_initial_state(self) -> None:
+        first = TuringMachine.from_string(_VALID_JSON)
+        second = TuringMachine.from_string(_VALID_JSON)
+        assert first == second
+        assert first != first.tape
+        first.step()
+        assert first != second
+
+    def test_save_resume_and_reset_with_a_sparse_tape(self, tmp_path: Path) -> None:
+        tape = UnboundedTape(blank=".", initial=" 1", start=-7)
+        tape.write(100_000, "1")
+        rules = Program([
+            Transition("q0", " ", "q1", "1", Direction.RIGHT),
+            Transition.from_string("q1 1 q_accept . S"),
+        ])
+        machine = TuringMachine(
+            Alphabet(". 1"), tape, Head(-7), rules, "q0", {"q_accept"}
+        )
+        initial = copy(machine)
+        machine.step()
+        path = tmp_path / "snapshot.json"
+        save_machine(machine, path)
+        restored = load_machine(path)
+        assert restored == machine
+        assert restored.head.position == -6
+        assert restored.tape.blank == "."
+        assert restored.steps == 1
+        assert restored.tape.read(100_000) == "1"
+        restored.run()
+        machine.run()
+        assert restored == machine
+        assert restored.status is MachineStatus.HALTED
+        restored.reset()
+        assert restored == initial
+        assert (restored.head.position, restored.tape.read(-7)) == (-7, " ")
+
+    @pytest.mark.parametrize("copier", [copy, deepcopy])
+    def test_copies_have_independent_mutable_parts(
+        self, copier: Callable[[TuringMachine], TuringMachine]
+    ) -> None:
+        machine = TuringMachine.from_string(_VALID_JSON)
+        machine.step()
+        cloned = copier(machine)
+        assert cloned == machine
+        cloned.alphabet.add("2")
+        cloned.tape.write(0, "_")
+        cloned.head.increment()
+        cloned.program.remove_rule(0)
+        assert list(machine.alphabet) == ["_", "1"]
+        assert str(machine.tape) == "111"
+        assert machine.head.position == 1
+        assert len(machine.program) == 2
+        assert cloned != machine
 
     def test_creates_file(self, tmp_path: Path) -> None:
         """save_machine создаёт файл."""

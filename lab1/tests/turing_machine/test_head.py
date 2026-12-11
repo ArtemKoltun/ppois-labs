@@ -8,6 +8,10 @@ Module: tests.turing_machine.test_head
 # Imports
 # ---------------------------------------------------------------------------
 
+from io import StringIO
+
+import pytest
+
 from turing_machine.domain.direction import Direction
 from turing_machine.domain.head import Head
 
@@ -70,9 +74,17 @@ class TestHead:
         assert Head(3) != Head(4)
         assert Head(3) != "not a head"
 
-    def test_hash(self) -> None:
-        """Равные каретки имеют одинаковый хеш."""
-        assert hash(Head(3)) == hash(Head(3))
+    def test_mutable_head_is_unhashable(self) -> None:
+        with pytest.raises(TypeError):
+            hash(Head(3))
+
+    def test_stream_round_trip_preserves_negative_position(self) -> None:
+        head = Head(-3)
+        stream = StringIO()
+        head.to_stream(stream)
+        stream.seek(0)
+        assert Head.from_stream(stream) == head
+        assert Head.from_string("-3") == head
 
     def test_str(self) -> None:
         """Формат str."""

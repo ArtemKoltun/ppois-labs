@@ -10,6 +10,7 @@ Module: turing_machine.domain.transition
 
 from __future__ import annotations
 
+import json
 from typing import Self
 
 from common.constants import SYMBOL_LENGTH
@@ -90,6 +91,15 @@ class Transition(AbstractRule):
         Raises:
             ValueError: Если число полей не равно пяти.
         """
+        if text.startswith('{"current_state":') and text.endswith("}"):
+            data = json.loads(text)
+            return cls(
+                data["current_state"],
+                data["read_symbol"],
+                data["next_state"],
+                data["write_symbol"],
+                Direction.from_char(data["direction"]),
+            )
         parts: list[str] = text.split()
         if len(parts) != _TRANSITION_PARTS:
             raise ValueError(
@@ -247,8 +257,25 @@ class Transition(AbstractRule):
         """Вернуть текстовое представление правила.
 
         Returns:
-            Строка вида ``"q0 1 q1 0 R"``.
+            Строка вида ``"q0 1 q1 0 R"`` или JSON для полей с пробелами.
         """
+        fields = (
+            self._current_state,
+            self._read_symbol,
+            self._next_state,
+            self._write_symbol,
+        )
+        if any(any(char.isspace() for char in field) for field in fields):
+            return json.dumps(
+                {
+                    "current_state": self._current_state,
+                    "read_symbol": self._read_symbol,
+                    "next_state": self._next_state,
+                    "write_symbol": self._write_symbol,
+                    "direction": self._direction.value,
+                },
+                ensure_ascii=False,
+            )
         return (
             f"{self._current_state} {self._read_symbol} "
             f"{self._next_state} {self._write_symbol} "

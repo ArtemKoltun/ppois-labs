@@ -10,6 +10,7 @@ Module: common.domain.alphabet
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Iterator
 from typing import Self
 
@@ -53,7 +54,7 @@ class Alphabet(Readable, Writable):
 
     @classmethod
     def _parse(cls, text: str) -> Self:
-        """Разобрать строку вида ``"{a, b, c}"`` или ``"abc"``.
+        """Разобрать список JSON или строку вида ``"{a, b, c}"`` или ``"abc"``.
 
         Args:
             text: Текстовое представление алфавита.
@@ -62,6 +63,8 @@ class Alphabet(Readable, Writable):
             Новый экземпляр :class:`Alphabet`.
         """
         stripped: str = text.strip()
+        if stripped.startswith('["') and stripped.endswith("]"):
+            return cls(json.loads(stripped))
         if stripped.startswith("{") and stripped.endswith("}"):
             stripped = stripped[1:-1]
         if "," in stripped:
@@ -177,18 +180,16 @@ class Alphabet(Readable, Writable):
             return NotImplemented
         return set(self._symbols) == set(other._symbols)
 
-    def __hash__(self) -> int:
-        """Вернуть хеш алфавита, не зависящий от порядка символов.
-
-        Returns:
-            Целое число — хеш множества символов.
-        """
-        return hash(frozenset(self._symbols))
+    def __copy__(self) -> Self:
+        """Скопировать алфавит с отдельным набором символов."""
+        return type(self)(self._symbols)
 
     def __str__(self) -> str:
-        """Вернуть текстовое представление вида ``"{a, b, c}"``.
+        """Вывести символы. Для пробельных символов и запятой использовать JSON.
 
         Returns:
-            Строка с перечислением символов через запятую.
+            Текстовое представление алфавита.
         """
+        if any(symbol.isspace() or symbol == "," for symbol in self._symbols):
+            return json.dumps(list(self), ensure_ascii=False)
         return "{" + ", ".join(self._symbols) + "}"

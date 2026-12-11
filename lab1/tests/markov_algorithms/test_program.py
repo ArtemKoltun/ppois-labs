@@ -8,6 +8,9 @@ Module: tests.markov_algorithms.test_program
 # Imports
 # ---------------------------------------------------------------------------
 
+from copy import copy
+from io import StringIO
+
 import pytest
 
 from markov_algorithms.domain.program import Program
@@ -96,11 +99,21 @@ class TestProgram:
         assert a == b
         assert a != "not a program"
 
-    def test_hash(self) -> None:
-        """Равные программы имеют одинаковый хеш."""
-        a: Program = Program([_rule("a", "b")])
-        b: Program = Program([_rule("a", "b")])
-        assert hash(a) == hash(b)
+    def test_mutable_program_is_unhashable(self) -> None:
+        with pytest.raises(TypeError):
+            hash(Program([_rule("a", "b")]))
+
+    def test_copy_and_stream_keep_hash_rules(self) -> None:
+        program = Program([_rule("#", "b"), Substitution(" b ", " #\n", is_final=True)])
+        cloned = copy(program)
+        cloned.remove_rule(0)
+        stream = StringIO()
+        program.to_stream(stream)
+        stream.seek(0)
+        restored = Program.from_stream(stream)
+        assert restored == program
+        assert restored.find("#") == _rule("#", "b")
+        assert len(program) == 2
 
     def test_parse_multiline(self) -> None:
         """from_string разбирает программу с несколькими строками."""

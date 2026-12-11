@@ -10,7 +10,9 @@ Module: markov_algorithms.domain.algorithm
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
+from copy import deepcopy
 from typing import Self
 
 from common.abstract.readable import Readable
@@ -73,15 +75,14 @@ class MarkovAlgorithm(Readable, Writable):
 
         Args:
             text: JSON-строка с полями ``alphabet``, ``rules``
-                и ``initial_word``.
+                и ``initial_word``. Необязательное поле ``current``
+                содержит состояние выполнения.
 
         Returns:
             Новый экземпляр :class:`MarkovAlgorithm`.
         """
-        import json
-
         data = json.loads(text)
-        return cls(
+        algorithm = cls(
             alphabet=Alphabet(data["alphabet"]),
             program=Program([
                 Substitution.from_string(line)
@@ -89,6 +90,12 @@ class MarkovAlgorithm(Readable, Writable):
             ]),
             initial_word=Word(data["initial_word"]),
         )
+        if "current" in data:
+            current = data["current"]
+            algorithm._word = Word(current["word"])
+            algorithm._steps = current["steps"]
+            algorithm._stopped_by_final_rule = current["stopped_by_final_rule"]
+        return algorithm
 
     # -----------------------------------------------------------------------
     # Properties
@@ -238,17 +245,37 @@ class MarkovAlgorithm(Readable, Writable):
     # Magic methods
     # -----------------------------------------------------------------------
 
+    def __eq__(self, other: object) -> bool:
+        """Сравнить программу и состояние выполнения двух алгорифмов."""
+        if not isinstance(other, MarkovAlgorithm):
+            return NotImplemented
+        return (
+            self._alphabet == other._alphabet
+            and self._program == other._program
+            and self._initial_word == other._initial_word
+            and self._word == other._word
+            and self._steps == other._steps
+            and self._stopped_by_final_rule == other._stopped_by_final_rule
+        )
+
+    def __copy__(self) -> Self:
+        """Скопировать алгорифм без общих изменяемых частей."""
+        return deepcopy(self)
+
     def __str__(self) -> str:
         """Вернуть JSON-представление алгорифма.
 
         Returns:
-            Строка с описанием начальной конфигурации алгорифма.
+            Строка с начальной и текущей конфигурациями алгорифма.
         """
-        import json
-
         data = {
             "alphabet": list(self._alphabet),
             "initial_word": str(self._initial_word),
             "rules": [str(r) for r in self._program.rules],
+            "current": {
+                "word": str(self._word),
+                "steps": self._steps,
+                "stopped_by_final_rule": self._stopped_by_final_rule,
+            },
         }
         return json.dumps(data, ensure_ascii=False, indent=2)

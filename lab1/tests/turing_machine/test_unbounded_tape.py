@@ -8,6 +8,9 @@ Module: tests.turing_machine.test_unbounded_tape
 # Imports
 # ---------------------------------------------------------------------------
 
+from copy import copy
+from io import StringIO
+
 import pytest
 
 from turing_machine.domain.unbounded_tape import UnboundedTape
@@ -69,11 +72,29 @@ class TestUnboundedTape:
         assert a != c
         assert a != "not a tape"
 
-    def test_hash_equal_for_equal_tapes(self) -> None:
-        """Равные ленты имеют одинаковый хеш."""
-        a: UnboundedTape = UnboundedTape(initial="abc")
-        b: UnboundedTape = UnboundedTape(initial="abc")
-        assert hash(a) == hash(b)
+    def test_mutable_tape_is_unhashable(self) -> None:
+        with pytest.raises(TypeError):
+            hash(UnboundedTape(initial="abc"))
+
+    def test_empty_cells_do_not_affect_equality(self) -> None:
+        assert UnboundedTape(blank=".", initial="...", start=-5) == UnboundedTape(
+            blank="."
+        )
+
+    def test_stream_round_trip_and_copy_keep_sparse_coordinates(self) -> None:
+        tape = UnboundedTape(blank=".", initial="a. ", start=-7)
+        tape.write(100_000, "b")
+        stream = StringIO()
+        tape.to_stream(stream)
+        assert len(stream.getvalue()) < 128
+        stream.seek(0)
+        restored = UnboundedTape.from_stream(stream)
+        assert restored == tape
+        cells = [restored.read(position) for position in range(-7, -4)]
+        assert cells == ["a", ".", " "]
+        cloned = copy(restored)
+        cloned.write(-7, ".")
+        assert restored.read(-7) == "a"
 
     def test_str(self) -> None:
         """Строковое представление — содержимое ленты."""

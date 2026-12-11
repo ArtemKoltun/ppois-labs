@@ -29,6 +29,8 @@ class Word(Readable, Writable):
         _symbols: Строка символов слова.
     """
 
+    _strip_input = False
+
     # -----------------------------------------------------------------------
     # Constructors
     # -----------------------------------------------------------------------
@@ -51,7 +53,7 @@ class Word(Readable, Writable):
         Returns:
             Новый экземпляр :class:`Word`.
         """
-        return cls(text.strip())
+        return cls(text)
 
     # -----------------------------------------------------------------------
     # Properties

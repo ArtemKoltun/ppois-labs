@@ -10,10 +10,24 @@ Module: turing_machine.domain.unbounded_tape
 
 from __future__ import annotations
 
-from typing import Self
+import json
+from typing import Self, TextIO, TypedDict
 
 from common.constants import DEFAULT_BLANK, SYMBOL_LENGTH
 from turing_machine.domain.abstract.tape import AbstractTape
+
+# ---------------------------------------------------------------------------
+# Text format
+# ---------------------------------------------------------------------------
+
+_TAPE_JSON_PREFIX = "blank=json "
+
+
+class TapeState(TypedDict):
+    """Пустой символ и непустые ячейки с их абсолютными координатами."""
+
+    blank: str
+    cells: dict[str, str]
 
 # ---------------------------------------------------------------------------
 # Classes
@@ -54,13 +68,15 @@ class UnboundedTape(AbstractTape):
         """
         self._validate_symbol(blank, "blank-символ")
         self._blank: str = blank
-        self._cells: dict[int, str] = {}
-        for offset, symbol in enumerate(initial):
-            self._cells[start + offset] = symbol
+        self._cells: dict[int, str] = {
+            position: symbol
+            for position, symbol in enumerate(initial, start)
+            if symbol != blank
+        }
 
     @classmethod
     def _parse(cls, text: str) -> Self:
-        """Разобрать строку вида ``"abc"`` или ``"blank=. abc"``.
+        """Прочитать снимок ленты или строку вида ``"abc"`` или ``"blank=. abc"``.
 
         Args:
             text: Текстовое представление ленты.
@@ -70,11 +86,21 @@ class UnboundedTape(AbstractTape):
         """
         blank: str = DEFAULT_BLANK
         body: str = text.strip()
+        if body.startswith(_TAPE_JSON_PREFIX):
+            return cls.from_data(json.loads(body.removeprefix(_TAPE_JSON_PREFIX)))
         if body.startswith("blank="):
             parts: list[str] = body.split(maxsplit=1)
             blank = parts[0][len("blank="):]
             body = parts[1] if len(parts) > 1 else ""
         return cls(blank=blank, initial=body)
+
+    @classmethod
+    def from_data(cls, state: TapeState) -> Self:
+        """Восстановить ленту из снимка с координатами ячеек."""
+        tape = cls(blank=state["blank"])
+        for position, symbol in state["cells"].items():
+            tape.write(int(position), symbol)
+        return tape
 
     # -----------------------------------------------------------------------
     # Private methods
@@ -146,6 +172,17 @@ class UnboundedTape(AbstractTape):
         else:
             self._cells[position] = symbol
 
+    def to_data(self) -> TapeState:
+        """Вернуть снимок без плотного заполнения промежутков между ячейками."""
+        cells = {
+            str(position): symbol for position, symbol in sorted(self._cells.items())
+        }
+        return {"blank": self._blank, "cells": cells}
+
+    def to_stream(self, stream: TextIO) -> None:
+        """Записать снимок ленты с пустым символом и координатами."""
+        stream.write(_TAPE_JSON_PREFIX + json.dumps(self.to_data(), ensure_ascii=False))
+
     # -----------------------------------------------------------------------
     # Magic methods
     # -----------------------------------------------------------------------
@@ -163,13 +200,11 @@ class UnboundedTape(AbstractTape):
             return NotImplemented
         return self._blank == other._blank and self._cells == other._cells
 
-    def __hash__(self) -> int:
-        """Вернуть хеш состояния ленты.
-
-        Returns:
-            Целое число — хеш пары (blank, cells).
-        """
-        return hash((self._blank, frozenset(self._cells.items())))
+    def __copy__(self) -> Self:
+        """Скопировать ленту с отдельным хранилищем ячеек."""
+        tape = type(self)(blank=self._blank)
+        tape._cells = self._cells.copy()
+        return tape
 
     def __str__(self) -> str:
         """Вернуть текстовое представление ленты.

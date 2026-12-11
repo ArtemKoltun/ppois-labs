@@ -8,6 +8,8 @@ Module: tests.markov_algorithms.test_word
 # Imports
 # ---------------------------------------------------------------------------
 
+from io import StringIO
+
 import pytest
 
 from markov_algorithms.domain.word import Word
@@ -49,9 +51,14 @@ class TestWord:
         with pytest.raises(ValueError):
             Word("abc").replace_first("x", "y")
 
-    def test_parse_strips(self) -> None:
-        """from_string убирает пробелы по краям."""
-        assert Word.from_string("  abc  ").symbols == "abc"
+    def test_text_round_trip_preserves_whitespace(self) -> None:
+        """Пробелы по краям и переводы строки входят в слово."""
+        word = Word("  a b\n ")
+        stream = StringIO()
+        word.to_stream(stream)
+        stream.seek(0)
+        assert Word.from_string(str(word)) == word
+        assert Word.from_stream(stream) == word
 
     def test_equality(self) -> None:
         """Равные слова равны."""

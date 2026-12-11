@@ -163,13 +163,9 @@ class Program(Readable, Writable):
             return NotImplemented
         return self._rules == other._rules
 
-    def __hash__(self) -> int:
-        """Вернуть хеш программы.
-
-        Returns:
-            Целое число — хеш кортежа правил.
-        """
-        return hash(tuple(self._rules))
+    def __copy__(self) -> Self:
+        """Скопировать программу с отдельным списком правил."""
+        return type(self)(self._rules)
 
     def __str__(self) -> str:
         """Вернуть текстовое представление программы.

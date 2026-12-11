@@ -10,6 +10,7 @@ Module: markov_algorithms.domain.substitution
 
 from __future__ import annotations
 
+import json
 from typing import Self
 
 from markov_algorithms.domain.abstract.rule import AbstractRule
@@ -84,6 +85,9 @@ class Substitution(AbstractRule):
             ValueError: Если строка не содержит стрелку.
         """
         stripped: str = text.strip()
+        if stripped.startswith('{"left":') and stripped.endswith("}"):
+            data = json.loads(stripped)
+            return cls(data["left"], data["right"], data["is_final"])
         if _ARROW not in stripped:
             raise ValueError(
                 f"в правиле нет разделителя {_ARROW!r}"
@@ -174,11 +178,21 @@ class Substitution(AbstractRule):
         return hash((self._left, self._right, self._is_final))
 
     def __str__(self) -> str:
-        """Вернуть текстовое представление правила.
+        """Вернуть текстовое представление правила, экранируя неоднозначные части.
 
         Returns:
-            Строка вида ``"ab -> ba"`` или ``"ab ->. ba"``.
+            Строка с подстановкой или JSON для неоднозначной подстановки.
         """
+        sides = (self._left, self._right)
+        if (
+            self._left.startswith(("#", '{"left":'))
+            or _ARROW in self._left
+            or any(side != side.strip() or len(side.splitlines()) > 1 for side in sides)
+        ):
+            return json.dumps(
+                {"left": self._left, "right": self._right, "is_final": self._is_final},
+                ensure_ascii=False,
+            )
         arrow: str = (
             f"{_ARROW}{_FINAL_MARKER}" if self._is_final else _ARROW
         )

@@ -8,6 +8,8 @@ Module: tests.turing_machine.test_program
 # Imports
 # ---------------------------------------------------------------------------
 
+from copy import copy
+
 import pytest
 
 from turing_machine.domain.direction import Direction
@@ -89,11 +91,15 @@ class TestProgram:
         assert a == b
         assert a != "not a program"
 
-    def test_hash(self) -> None:
-        """Равные программы имеют одинаковый хеш."""
-        a: Program = Program([_rule("q0", "1")])
-        b: Program = Program([_rule("q0", "1")])
-        assert hash(a) == hash(b)
+    def test_mutable_program_is_unhashable(self) -> None:
+        with pytest.raises(TypeError):
+            hash(Program([_rule("q0", "1")]))
+
+    def test_copy_has_its_own_list_of_rules(self) -> None:
+        program = Program([_rule("q0", "1")])
+        cloned = copy(program)
+        cloned.remove_rule(0)
+        assert program.rules == (_rule("q0", "1"),)
 
     def test_parse_multiline(self) -> None:
         """from_string разбирает программу с несколькими строками."""

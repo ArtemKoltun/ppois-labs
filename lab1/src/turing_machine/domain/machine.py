@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from typing import Any, Self
+from copy import copy, deepcopy
+from typing import Any, Self, cast
 
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
@@ -23,7 +24,7 @@ from common.exceptions import StepLimitExceededError
 from turing_machine.domain.head import Head
 from turing_machine.domain.program import Program
 from turing_machine.domain.transition import Transition
-from turing_machine.domain.unbounded_tape import UnboundedTape
+from turing_machine.domain.unbounded_tape import TapeState, UnboundedTape
 
 # ---------------------------------------------------------------------------
 # Classes
@@ -78,7 +79,7 @@ class TuringMachine(Readable, Writable):
         self._program: Program = program
         self._initial_state: str = initial_state
         self._final_states: set[str] = set(final_states)
-        self._initial_tape: str = str(tape)
+        self._initial_tape: UnboundedTape = copy(tape)
         self._initial_head: int = head.position
         self._state: str = initial_state
         self._steps: int = 0
@@ -90,13 +91,14 @@ class TuringMachine(Readable, Writable):
         Args:
             text: JSON-строка с полями ``alphabet``, ``transitions``,
                 ``initial_state``, ``final_states`` и опциональными
-                ``blank``, ``initial_tape``, ``initial_head``.
+                ``blank``, ``initial_tape``, ``initial_head`` и
+                снимком текущей конфигурации ``current``.
 
         Returns:
             Новый экземпляр :class:`TuringMachine`.
         """
         data: dict[str, Any] = json.loads(text)
-        return cls(
+        machine = cls(
             alphabet=Alphabet(data["alphabet"]),
             tape=cls._tape_from_data(data),
             head=Head(data.get("initial_head", DEFAULT_HEAD_POSITION)),
@@ -104,6 +106,13 @@ class TuringMachine(Readable, Writable):
             initial_state=data["initial_state"],
             final_states=set(data["final_states"]),
         )
+        if "current" in data:
+            current = data["current"]
+            machine._tape = UnboundedTape.from_data(current["tape"])
+            machine._head.reset(current["head"])
+            machine._state = current["state"]
+            machine._steps = current["steps"]
+        return machine
 
     @staticmethod
     def _tape_from_data(data: dict[str, Any]) -> UnboundedTape:
@@ -115,9 +124,12 @@ class TuringMachine(Readable, Writable):
         Returns:
             Новая лента.
         """
+        initial = data.get("initial_tape", "")
+        if isinstance(initial, dict):
+            return UnboundedTape.from_data(cast(TapeState, initial))
         return UnboundedTape(
             blank=data.get("blank", DEFAULT_BLANK),
-            initial=data.get("initial_tape", ""),
+            initial=initial,
         )
 
     @staticmethod
@@ -279,10 +291,7 @@ class TuringMachine(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
-        self._tape = UnboundedTape(
-            blank=self._tape.blank,
-            initial=self._initial_tape,
-        )
+        self._tape = copy(self._initial_tape)
         self._head.reset(self._initial_head)
         self._state = self._initial_state
         self._steps = 0
@@ -291,19 +300,45 @@ class TuringMachine(Readable, Writable):
     # Magic methods
     # -----------------------------------------------------------------------
 
+    def __eq__(self, other: object) -> bool:
+        """Сравнить программу, начальную и текущую конфигурации."""
+        if not isinstance(other, TuringMachine):
+            return NotImplemented
+        return (
+            self._alphabet == other._alphabet
+            and self._program == other._program
+            and self._initial_state == other._initial_state
+            and self._final_states == other._final_states
+            and self._initial_tape == other._initial_tape
+            and self._initial_head == other._initial_head
+            and self._tape == other._tape
+            and self._head == other._head
+            and self._state == other._state
+            and self._steps == other._steps
+        )
+
+    def __copy__(self) -> Self:
+        """Скопировать машину без общих изменяемых частей."""
+        return deepcopy(self)
+
     def __str__(self) -> str:
         """Вернуть JSON-представление машины.
 
         Returns:
-            Строка с описанием начальной конфигурации машины.
+            Строка с начальной и текущей конфигурациями машины.
         """
         data: dict[str, Any] = {
             "alphabet": list(self._alphabet),
-            "blank": self._tape.blank,
-            "initial_tape": self._initial_tape,
+            "initial_tape": self._initial_tape.to_data(),
             "initial_head": self._initial_head,
             "initial_state": self._initial_state,
             "final_states": sorted(self._final_states),
             "transitions": [str(r) for r in self._program.rules],
+            "current": {
+                "tape": self._tape.to_data(),
+                "head": self._head.position,
+                "state": self._state,
+                "steps": self._steps,
+            },
         }
         return json.dumps(data, ensure_ascii=False, indent=2)

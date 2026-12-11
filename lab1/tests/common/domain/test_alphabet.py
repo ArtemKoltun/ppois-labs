@@ -8,6 +8,9 @@ Module: tests.common.domain.test_alphabet
 # Imports
 # ---------------------------------------------------------------------------
 
+from copy import copy
+from io import StringIO
+
 import pytest
 
 from common.domain.alphabet import Alphabet
@@ -64,9 +67,20 @@ class TestAlphabet:
         """Разные множества не равны."""
         assert Alphabet("abc") != Alphabet("abd")
 
-    def test_hash_equal_for_equal(self) -> None:
-        """Равные алфавиты имеют одинаковый хеш."""
-        assert hash(Alphabet("abc")) == hash(Alphabet("cba"))
+    def test_mutable_alphabet_is_unhashable(self) -> None:
+        """Изменяемый алфавит нельзя использовать как ключ множества."""
+        with pytest.raises(TypeError):
+            hash(Alphabet("abc"))
+
+    def test_copy_and_stream_preserve_special_symbols(self) -> None:
+        alphabet = Alphabet([" ", ",", "{", "}", "\t", '"'])
+        cloned = copy(alphabet)
+        cloned.add("a")
+        stream = StringIO()
+        alphabet.to_stream(stream)
+        stream.seek(0)
+        assert "a" not in alphabet
+        assert list(Alphabet.from_stream(stream)) == list(alphabet)
 
     def test_iteration_preserves_order(self) -> None:
         """Порядок итерации — порядок добавления."""
