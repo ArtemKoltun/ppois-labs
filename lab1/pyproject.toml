@@ -9,6 +9,9 @@ description = "Лабораторная работа №1: абстрактны�
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+ppois-lab1 = "ppois_lab1.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
