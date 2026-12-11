@@ -12,6 +12,10 @@ from __future__ import annotations
 
 from common.domain.address import Address
 
+_MAX_SUPPLIER_RATING = 5
+_RELIABLE_SUPPLIER_RATING = 4.0
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -47,7 +51,7 @@ class Supplier:
         Raises:
             ValueError: Если рейтинг вне диапазона.
         """
-        if not 0 <= rating <= 5:
+        if not 0 <= rating <= _MAX_SUPPLIER_RATING:
             raise ValueError("рейтинг должен быть от 0 до 5")
         self._name: str = name
         self._address: Address = address
@@ -85,7 +89,7 @@ class Supplier:
         Raises:
             ValueError: Если рейтинг вне диапазона.
         """
-        if not 0 <= new_rating <= 5:
+        if not 0 <= new_rating <= _MAX_SUPPLIER_RATING:
             raise ValueError("рейтинг должен быть от 0 до 5")
         self._rating = new_rating
 
@@ -103,7 +107,7 @@ class Supplier:
         Returns:
             ``True``, если рейтинг не ниже 4.
         """
-        return self._rating >= 4.0
+        return self._rating >= _RELIABLE_SUPPLIER_RATING
 
     def __eq__(self, other: object) -> bool:
         """Сравнить двух поставщиков.

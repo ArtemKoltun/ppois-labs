@@ -13,6 +13,9 @@ from __future__ import annotations
 from factory.domain.parts.part import Part
 from factory.domain.workshops.workshop import Workshop
 
+_LONG_PROCESS_HOURS_THRESHOLD = 24
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -92,7 +95,7 @@ class ProductionProcess:
         Returns:
             ``True``, если дольше 24 часов.
         """
-        return self._duration_hours > 24
+        return self._duration_hours > _LONG_PROCESS_HOURS_THRESHOLD
 
     def workshops_count(self) -> int:
         """Вернуть число цехов в маршруте.

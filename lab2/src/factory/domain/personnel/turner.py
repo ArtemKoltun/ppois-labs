@@ -13,6 +13,9 @@ from __future__ import annotations
 from factory.domain.equipment.lathe import Lathe
 from factory.domain.personnel.employee import Employee
 
+_HIGH_TURNER_GRADE = 5
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -74,4 +77,4 @@ class Turner(Employee):
         Returns:
             ``True``, если разряд не ниже 5.
         """
-        return self._grade >= 5
+        return self._grade >= _HIGH_TURNER_GRADE

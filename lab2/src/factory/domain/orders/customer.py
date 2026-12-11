@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from common.domain.address import Address
 
+_COMPANY_INN_LENGTH = 10
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -81,7 +84,7 @@ class Customer:
         Returns:
             ``True``, если ИНН длиной 10 цифр.
         """
-        return len(self._inn) == 10
+        return len(self._inn) == _COMPANY_INN_LENGTH
 
     def update_contact(self, person: str, phone: str) -> None:
         """Обновить контактные данные.

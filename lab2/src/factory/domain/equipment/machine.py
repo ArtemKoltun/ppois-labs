@@ -12,6 +12,11 @@ from __future__ import annotations
 
 from factory.domain.equipment.equipment import Equipment
 
+_HIGH_POWER_THRESHOLD_KW = 15
+_REVOLUTIONS_PER_OPERATION = 1000
+_MAINTENANCE_THRESHOLD_HOURS = 1000
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -56,7 +61,7 @@ class Machine(Equipment):
         Returns:
             ``True``, если мощность больше 15 кВт.
         """
-        return self._power_kw > 15
+        return self._power_kw > _HIGH_POWER_THRESHOLD_KW
 
     def calculate_output(self, minutes: float) -> int:
         """Рассчитать число операций за указанное время.
@@ -67,7 +72,7 @@ class Machine(Equipment):
         Returns:
             Число операций.
         """
-        return int(minutes * self._max_rpm / 1000)
+        return int(minutes * self._max_rpm / _REVOLUTIONS_PER_OPERATION)
 
     def needs_maintenance(self) -> bool:
         """Проверить, нужно ли ТО.
@@ -75,4 +80,4 @@ class Machine(Equipment):
         Returns:
             ``True``, если отработано больше 1000 часов.
         """
-        return self._hours_worked > 1000
+        return self._hours_worked > _MAINTENANCE_THRESHOLD_HOURS

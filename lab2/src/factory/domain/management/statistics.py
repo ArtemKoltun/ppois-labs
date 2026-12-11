@@ -15,6 +15,9 @@ from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.orders.order import Order
 from factory.domain.workshops.production_order import ProductionOrder
 
+_HIGH_DEFECT_RATE = 0.05
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -148,7 +151,7 @@ class Statistics:
         Returns:
             ``True``, если доля брака больше 5%.
         """
-        return self.defect_rate() > 0.05
+        return self.defect_rate() > _HIGH_DEFECT_RATE
 
     def __eq__(self, other: object) -> bool:
         """Сравнить две статистики.

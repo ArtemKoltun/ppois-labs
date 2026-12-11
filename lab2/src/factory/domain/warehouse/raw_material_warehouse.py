@@ -17,6 +17,9 @@ from factory.domain.materials.material import Material
 from factory.domain.materials.material_batch import MaterialBatch
 from factory.domain.warehouse.warehouse import Warehouse
 
+_HEATING_THRESHOLD_C = 10
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -113,4 +116,4 @@ class RawMaterialWarehouse(Warehouse):
         Returns:
             ``True``, если минимальная температура выше 10.
         """
-        return self._min_temperature > 10
+        return self._min_temperature > _HEATING_THRESHOLD_C

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from math import isclose, isfinite
 
+from common.constants import MASS_RELATIVE_TOLERANCE
 from common.exceptions.material_exceptions import (
     InsufficientMaterialError,
 )
@@ -97,7 +98,7 @@ class MaterialBatch:
         if not isfinite(amount) or amount <= 0:
             raise ValueError("Масса для списания должна быть конечной и положительной.")
         if amount > self._quantity and not isclose(
-            amount, self._quantity, rel_tol=1e-12
+            amount, self._quantity, rel_tol=MASS_RELATIVE_TOLERANCE
         ):
             raise InsufficientMaterialError(
                 f"недостаточно материала: нужно {amount}, "

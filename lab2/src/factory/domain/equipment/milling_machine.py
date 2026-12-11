@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.equipment.machine import Machine
 
+_MULTIAXIS_THRESHOLD = 3
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -52,7 +55,7 @@ class MillingMachine(Machine):
         Returns:
             ``True``, если осей больше трёх.
         """
-        return self._axes_count > 3
+        return self._axes_count > _MULTIAXIS_THRESHOLD
 
     def can_process_part(self, size: float) -> bool:
         """Проверить, помещается ли деталь на стол.

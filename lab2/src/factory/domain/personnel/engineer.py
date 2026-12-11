@@ -12,6 +12,10 @@ from __future__ import annotations
 
 from factory.domain.personnel.employee import Employee
 
+_SENIOR_CATEGORY_LIMIT = 1
+_PROJECT_LOAD_LIMIT = 5
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -64,7 +68,7 @@ class Engineer(Employee):
         Returns:
             ``True``, если категория не ниже первой.
         """
-        return self._category <= 1
+        return self._category <= _SENIOR_CATEGORY_LIMIT
 
     def is_overloaded(self) -> bool:
         """Проверить перегрузку.
@@ -72,4 +76,4 @@ class Engineer(Employee):
         Returns:
             ``True``, если проектов больше пяти.
         """
-        return self._projects_count > 5
+        return self._projects_count > _PROJECT_LOAD_LIMIT

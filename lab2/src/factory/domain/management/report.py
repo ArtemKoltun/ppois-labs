@@ -13,6 +13,9 @@ from __future__ import annotations
 from factory.domain.management.statistics import Statistics
 from factory.domain.personnel.employee import Employee
 
+_POSITIVE_REPORT_DEFECT_RATE_LIMIT = 0.02
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -97,7 +100,7 @@ class Report:
         Returns:
             ``True``, если доля брака ниже 2%.
         """
-        return self._statistics.defect_rate() < 0.02
+        return self._statistics.defect_rate() < _POSITIVE_REPORT_DEFECT_RATE_LIMIT
 
     def __eq__(self, other: object) -> bool:
         """Сравнить два отчёта.

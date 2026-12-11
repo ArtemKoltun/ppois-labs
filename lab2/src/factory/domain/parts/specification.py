@@ -19,6 +19,8 @@ from common.exceptions.part_exceptions import InvalidSpecificationError
 _DEFAULT_TOLERANCE: float = 0.1
 """Допуск по умолчанию в миллиметрах."""
 
+_STRICT_TOLERANCE_THRESHOLD_MM = 0.05
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -101,7 +103,7 @@ class Specification:
         Returns:
             ``True``, если допуск меньше 0.05 мм.
         """
-        return self._tolerance < 0.05
+        return self._tolerance < _STRICT_TOLERANCE_THRESHOLD_MM
 
     def update_notes(self, notes: str) -> None:
         """Обновить примечания.

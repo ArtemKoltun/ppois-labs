@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.parts.part import Part
 
+_FLEXIBLE_SHAFT_ASPECT_RATIO_THRESHOLD = 20
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -65,4 +68,4 @@ class Shaft(Part):
         Returns:
             ``True``, если отношение длины к диаметру больше 20.
         """
-        return self.aspect_ratio() > 20
+        return self.aspect_ratio() > _FLEXIBLE_SHAFT_ASPECT_RATIO_THRESHOLD

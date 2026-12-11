@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.parts.part import Part
 
+_THIN_WALL_THRESHOLD_MM = 5
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -68,4 +71,4 @@ class Cylinder(Part):
         Returns:
             ``True``, если толщина стенки меньше 5 мм.
         """
-        return self._wall_thickness < 5
+        return self._wall_thickness < _THIN_WALL_THRESHOLD_MM

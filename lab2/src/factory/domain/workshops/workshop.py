@@ -74,25 +74,15 @@ class Workshop:
         return self._number
 
     def hire(self, count: int = 1) -> None:
-        """Нанять сотрудников в цех.
-
-        Args:
-            count: Число новых сотрудников.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Нанять указанное число сотрудников в цех."""
+        if count < 0:
+            raise ValueError("Отрицательное число нанимаемых сотрудников.")
         self._employee_count += count
 
     def fire(self, count: int = 1) -> None:
-        """Уволить сотрудников.
-
-        Args:
-            count: Число уволенных.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Уволить до указанного числа сотрудников цеха."""
+        if count < 0:
+            raise ValueError("Отрицательное число увольняемых сотрудников.")
         self._employee_count = max(0, self._employee_count - count)
 
     def assign_head(self, name: str) -> None:

@@ -62,6 +62,19 @@ class TestWorkshop:
         workshop.fire(5)
         assert workshop._employee_count == 0
 
+    @pytest.mark.parametrize("initial_count", [0, 5])
+    def test_negative_staff_changes_are_rejected(
+        self, workshop: Workshop, initial_count: int
+    ) -> None:
+        workshop.hire(initial_count)
+        area = workshop.area_per_employee()
+        with pytest.raises(ValueError, match="нанимаемых сотрудников"):
+            workshop.hire(-1)
+        with pytest.raises(ValueError, match="увольняемых сотрудников"):
+            workshop.fire(-1)
+        assert workshop._employee_count == initial_count
+        assert workshop.area_per_employee() == area
+
     def test_assign_head(self, workshop: Workshop) -> None:
         """assign_head меняет начальника.
 

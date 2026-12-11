@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.equipment.equipment import Equipment
 
+_EXPENSIVE_MAINTENANCE_THRESHOLD = 50000
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -65,7 +68,7 @@ class MaintenanceRecord:
         Returns:
             ``True``, если стоимость больше 50 000.
         """
-        return self._cost > 50000
+        return self._cost > _EXPENSIVE_MAINTENANCE_THRESHOLD
 
     def was_planned(self) -> bool:
         """Проверить, плановое ли ТО.

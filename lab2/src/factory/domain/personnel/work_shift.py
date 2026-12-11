@@ -12,6 +12,11 @@ from __future__ import annotations
 
 from factory.domain.personnel.employee import Employee
 
+_HOURS_PER_DAY = 24
+_NIGHT_START_HOUR = 20
+_NIGHT_END_HOUR = 6
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -42,9 +47,9 @@ class WorkShift:
         Raises:
             ValueError: Если часы некорректны.
         """
-        if not 0 <= start_hour < 24:
+        if not 0 <= start_hour < _HOURS_PER_DAY:
             raise ValueError("час начала вне диапазона")
-        if not 0 <= end_hour <= 24:
+        if not 0 <= end_hour <= _HOURS_PER_DAY:
             raise ValueError("час окончания вне диапазона")
         if start_hour == end_hour:
             raise ValueError("Смена должна длиться хотя бы час.")
@@ -76,7 +81,7 @@ class WorkShift:
         """Час окончания смены.
 
         Returns:
-            Целое число от 1 до 24.
+            Целое число от 0 до 24.
         """
         return self._end_hour
 
@@ -113,7 +118,7 @@ class WorkShift:
             Часы.
         """
         hours = self._end_hour - self._start_hour
-        return hours if hours > 0 else hours + 24
+        return hours if hours > 0 else hours + _HOURS_PER_DAY
 
     def employee_count(self) -> int:
         """Вернуть число сотрудников.
@@ -127,9 +132,12 @@ class WorkShift:
         """Проверить, ночная ли смена.
 
         Returns:
-            ``True``, если начало после 20:00 или до 6:00.
+            ``True``, если начало в 20:00 или позже либо до 6:00.
         """
-        return self._start_hour >= 20 or self._start_hour < 6
+        return (
+            self._start_hour >= _NIGHT_START_HOUR
+            or self._start_hour < _NIGHT_END_HOUR
+        )
 
     def __eq__(self, other: object) -> bool:
         """Сравнить две смены.

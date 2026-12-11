@@ -12,6 +12,10 @@ from __future__ import annotations
 
 from factory.domain.workshops.workshop import Workshop
 
+_STEEL_MELTING_THRESHOLD_C = 1500
+_LARGE_FOUNDRY_FURNACE_THRESHOLD = 3
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -56,7 +60,7 @@ class FoundryShop(Workshop):
         Returns:
             ``True``, если температура выше 1500 °C.
         """
-        return self._max_temperature > 1500
+        return self._max_temperature > _STEEL_MELTING_THRESHOLD_C
 
     def produce(self, days: int) -> float:
         """Рассчитать выпуск за период.
@@ -75,4 +79,4 @@ class FoundryShop(Workshop):
         Returns:
             ``True``, если печей больше трёх.
         """
-        return self._furnace_count > 3
+        return self._furnace_count > _LARGE_FOUNDRY_FURNACE_THRESHOLD

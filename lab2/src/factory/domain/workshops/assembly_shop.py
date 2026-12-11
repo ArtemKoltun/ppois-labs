@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.workshops.workshop import Workshop
 
+_CONVEYOR_SHOP_THRESHOLD = 5
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -60,7 +63,7 @@ class AssemblyShop(Workshop):
         Returns:
             ``True``, если конвейеров больше 5.
         """
-        return self._conveyor_count > 5
+        return self._conveyor_count > _CONVEYOR_SHOP_THRESHOLD
 
     def can_produce_in_parallel(self) -> bool:
         """Проверить параллельное производство.

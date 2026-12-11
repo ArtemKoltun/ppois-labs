@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.equipment.machine import Machine
 
+_LARGE_LATHE_DIAMETER_MM = 400
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -67,4 +70,4 @@ class Lathe(Machine):
         Returns:
             ``True``, если диаметр больше 400 мм.
         """
-        return self._max_diameter > 400
+        return self._max_diameter > _LARGE_LATHE_DIAMETER_MM

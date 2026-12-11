@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.materials.material import Material
 
+_HARDENED_STEEL_HARDNESS_THRESHOLD = 50
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -52,7 +55,7 @@ class Steel(Material):
         Returns:
             ``True``, если твёрдость больше 50 HB.
         """
-        return self._hardness > 50
+        return self._hardness > _HARDENED_STEEL_HARDNESS_THRESHOLD
 
     def is_stainless(self) -> bool:
         """Проверить, нержавеющая ли сталь.

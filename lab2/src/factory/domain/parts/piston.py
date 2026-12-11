@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.parts.part import Part
 
+_HIGH_COMPRESSION_THRESHOLD = 10
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -68,4 +71,4 @@ class Piston(Part):
         Returns:
             ``True``, если степень сжатия больше 10.
         """
-        return self._compression_ratio > 10
+        return self._compression_ratio > _HIGH_COMPRESSION_THRESHOLD

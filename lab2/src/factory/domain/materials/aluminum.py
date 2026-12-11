@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.materials.material import Material
 
+_LIGHTWEIGHT_DENSITY_THRESHOLD = 2800
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -60,4 +63,4 @@ class Aluminum(Material):
         Returns:
             ``True``, если плотность меньше 2800 кг/м³.
         """
-        return self._density < 2800
+        return self._density < _LIGHTWEIGHT_DENSITY_THRESHOLD

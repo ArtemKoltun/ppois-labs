@@ -12,8 +12,12 @@ from __future__ import annotations
 
 from math import isclose, isfinite
 
+from common.constants import MASS_RELATIVE_TOLERANCE
 from common.domain.address import Address
 from factory.domain.personnel.employee import Employee
+
+_FULL_WAREHOUSE_RATIO = 0.95
+
 
 # ---------------------------------------------------------------------------
 # Classes
@@ -128,7 +132,9 @@ class Warehouse:
         self._current_load += max(0.0, min(amount, self._capacity - current))
 
     def _require_capacity(self, load: float) -> None:
-        if load > self._capacity and not isclose(load, self._capacity, rel_tol=1e-12):
+        if load > self._capacity and not isclose(
+            load, self._capacity, rel_tol=MASS_RELATIVE_TOLERANCE
+        ):
             raise ValueError("превышена ёмкость склада")
 
     def remove_load(self, amount: float) -> None:
@@ -158,7 +164,7 @@ class Warehouse:
         Returns:
             ``True``, если загрузка выше 95%.
         """
-        return self.fill_ratio() >= 0.95
+        return self.fill_ratio() >= _FULL_WAREHOUSE_RATIO
 
     def __eq__(self, other: object) -> bool:
         """Сравнить два склада.

@@ -12,6 +12,11 @@ from __future__ import annotations
 
 from factory.domain.workshops.workshop import Workshop
 
+_HOURS_PER_SHIFT = 8
+_ROUND_THE_CLOCK_SHIFT_COUNT = 3
+_HIGH_AUTOMATION_MACHINE_THRESHOLD = 20
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -52,7 +57,7 @@ class MachiningShop(Workshop):
         Returns:
             Число операций.
         """
-        return self._machine_count * self._shifts * 8
+        return self._machine_count * self._shifts * _HOURS_PER_SHIFT
 
     def is_round_the_clock(self) -> bool:
         """Проверить, работает ли цех круглосуточно.
@@ -60,7 +65,7 @@ class MachiningShop(Workshop):
         Returns:
             ``True``, если смен три.
         """
-        return self._shifts == 3
+        return self._shifts == _ROUND_THE_CLOCK_SHIFT_COUNT
 
     def is_highly_automated(self) -> bool:
         """Проверить уровень автоматизации.
@@ -68,4 +73,4 @@ class MachiningShop(Workshop):
         Returns:
             ``True``, если станков больше 20.
         """
-        return self._machine_count > 20
+        return self._machine_count > _HIGH_AUTOMATION_MACHINE_THRESHOLD

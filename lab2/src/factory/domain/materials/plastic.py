@@ -12,6 +12,9 @@ from __future__ import annotations
 
 from factory.domain.materials.material import Material
 
+_THERMOPLASTIC_MELTING_THRESHOLD_C = 250
+
+
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
@@ -52,7 +55,7 @@ class Plastic(Material):
         Returns:
             ``True``, если температура плавления ниже 250 °C.
         """
-        return self._melting_point < 250
+        return self._melting_point < _THERMOPLASTIC_MELTING_THRESHOLD_C
 
     def is_recyclable(self) -> bool:
         """Проверить, перерабатываем ли материал.
