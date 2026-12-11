@@ -30,17 +30,13 @@ _BACK_CHOICE: int = 0
 
 @dataclass(frozen=True)
 class MenuItem:
-    """Один пункт меню.
+    """Один пункт меню."""
 
-    Attributes:
-        label: Название пункта для отображения.
-        action: Функция без аргументов. Возвращает ``None`` или
-            :attr:`MenuResult.CONTINUE`, чтобы продолжить в текущем
-            меню; :attr:`MenuResult.EXIT` — чтобы завершить всю
-            программу.
-    """
-
+    #: Название пункта для отображения.
     label: str
+    #: Функция без аргументов. Возвращает ``None`` или
+    #: :attr:`MenuResult.CONTINUE` для продолжения работы в текущем меню
+    #: и :attr:`MenuResult.EXIT` для завершения программы.
     action: Callable[[], MenuResult | None]
 
 
