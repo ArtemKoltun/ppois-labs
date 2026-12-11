@@ -123,9 +123,3 @@ class TestMaterial:
         text: str = str(steel)
         assert "Сталь 45" in text
         assert "steel" in text
-
-    def test_parse(self) -> None:
-        """from_string разбирает материал."""
-        m: Material = Material.from_string("Медь, copper, 8900, 500")
-        assert m.name == "Медь"
-        assert m.density == 8900.0

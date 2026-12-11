@@ -10,18 +10,19 @@ Module: factory.domain.equipment.equipment
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
+from math import isfinite
+
 from common.enums.equipment_status import EquipmentStatus
 from common.exceptions.equipment_exceptions import (
     EquipmentBrokenError,
+    EquipmentNotAvailableError,
 )
 
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class Equipment(Readable, Writable):
+class Equipment:
     """Единица оборудования завода.
 
     Attributes:
@@ -57,24 +58,6 @@ class Equipment(Readable, Writable):
         self._status: EquipmentStatus = status
         self._purchase_year: int = purchase_year
         self._hours_worked: float = 0.0
-
-    @classmethod
-    def _parse(cls, text: str) -> Equipment:
-        """Разобрать оборудование из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр ``Equipment``.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        return cls(
-            name=parts[0],
-            inventory_number=parts[1],
-            purchase_year=int(parts[2]),
-            status=EquipmentStatus(parts[3]),
-        )
 
     @property
     def name(self) -> str:
@@ -116,6 +99,8 @@ class Equipment(Readable, Writable):
             raise EquipmentBrokenError(
                 f"оборудование {self._name} сломано"
             )
+        if not self.is_available():
+            raise EquipmentNotAvailableError(f"Оборудование {self._name} занято.")
         self._status = EquipmentStatus.WORKING
 
     def stop(self) -> None:
@@ -124,6 +109,8 @@ class Equipment(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
+        if self._status is not EquipmentStatus.WORKING:
+            raise EquipmentNotAvailableError(f"Оборудование {self._name} не запущено.")
         self._status = EquipmentStatus.IDLE
 
     def add_hours(self, hours: float) -> None:
@@ -135,7 +122,10 @@ class Equipment(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
-        self._hours_worked += hours
+        total = self._hours_worked + hours
+        if hours <= 0 or not isfinite(total):
+            raise ValueError("Наработка должна увеличиваться на конечное число часов.")
+        self._hours_worked = total
 
     def mark_broken(self) -> None:
         """Пометить оборудование как сломанное.
@@ -151,10 +141,19 @@ class Equipment(Readable, Writable):
         Returns:
             ``True``, если статус не сломан и не на обслуживании.
         """
-        return self._status in (
-            EquipmentStatus.IDLE,
-            EquipmentStatus.WORKING,
-        )
+        return self._status is EquipmentStatus.IDLE
+
+    def begin_maintenance(self) -> None:
+        """Передать остановленный или сломанный станок на обслуживание."""
+        if self._status not in (EquipmentStatus.IDLE, EquipmentStatus.BROKEN):
+            raise EquipmentNotAvailableError(f"Остановите оборудование {self._name}.")
+        self._status = EquipmentStatus.MAINTENANCE
+
+    def finish_maintenance(self) -> None:
+        """Вернуть станок в распоряжение цеха после обслуживания."""
+        if self._status is not EquipmentStatus.MAINTENANCE:
+            raise EquipmentNotAvailableError(f"Станок {self._name} не обслуживается.")
+        self._status = EquipmentStatus.IDLE
 
     def __eq__(self, other: object) -> bool:
         """Сравнить две единицы оборудования.

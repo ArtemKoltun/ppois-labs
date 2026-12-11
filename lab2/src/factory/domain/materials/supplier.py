@@ -10,15 +10,13 @@ Module: factory.domain.materials.supplier
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.domain.address import Address
 
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class Supplier(Readable, Writable):
+class Supplier:
     """Поставщик материалов.
 
     Attributes:
@@ -56,30 +54,6 @@ class Supplier(Readable, Writable):
         self._contact_person: str = contact_person
         self._phone: str = phone
         self._rating: float = rating
-
-    @classmethod
-    def _parse(cls, text: str) -> Supplier:
-        """Разобрать поставщика из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр ``Supplier``.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        address: Address = Address(
-            country=parts[1], city=parts[2],
-            street=parts[3], building=parts[4],
-            postal_code=parts[5],
-        )
-        return cls(
-            name=parts[0],
-            address=address,
-            contact_person=parts[6],
-            phone=parts[7],
-            rating=float(parts[8]),
-        )
 
     @property
     def name(self) -> str:

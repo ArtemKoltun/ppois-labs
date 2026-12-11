@@ -10,8 +10,7 @@ Module: factory.domain.warehouse.batch
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
+from common.exceptions.material_exceptions import InvalidMaterialError
 from factory.domain.materials.material_batch import MaterialBatch
 from factory.domain.parts.part import Part
 
@@ -19,14 +18,14 @@ from factory.domain.parts.part import Part
 # Classes
 # ---------------------------------------------------------------------------
 
-class Batch(Readable, Writable):
+class Batch:
     """Партия готовой продукции.
 
     Attributes:
         _number: Номер партии.
         _part: Деталь.
         _quantity: Количество.
-        _materials: Использованные партии материалов.
+        _materials: Масса сырья, использованная из каждой партии.
         _produced_date: Дата выпуска.
     """
 
@@ -53,27 +52,8 @@ class Batch(Readable, Writable):
         self._number: str = number
         self._part: Part = part
         self._quantity: int = quantity
-        self._materials: list[MaterialBatch] = []
+        self._materials: dict[MaterialBatch, float] = {}
         self._produced_date: str = produced_date
-
-    @classmethod
-    def _parse(cls, text: str) -> Batch:
-        """Разобрать партию из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        part: Part = Part.from_string(parts[1])
-        return cls(
-            number=parts[0],
-            part=part,
-            quantity=int(parts[2]),
-            produced_date=parts[3],
-        )
 
     @property
     def number(self) -> str:
@@ -93,16 +73,17 @@ class Batch(Readable, Writable):
         """
         return self._quantity
 
-    def add_material_batch(self, batch: MaterialBatch) -> None:
-        """Добавить использованную партию материала.
-
-        Args:
-            batch: Партия материала.
-
-        Returns:
-            Ничего не возвращает.
-        """
-        self._materials.append(batch)
+    def add_material_batch(
+        self, batch: MaterialBatch, amount: float | None = None
+    ) -> None:
+        """Зафиксировать массу списания из партии сырья перед её изменением."""
+        used = batch.quantity if amount is None else amount
+        if batch in self._materials:
+            raise ValueError(f"Расход по партии {batch.number} уже учтён.")
+        if batch.material != self._part.material:
+            raise InvalidMaterialError("Материал партии не подходит для детали.")
+        batch.require_quantity(used)
+        self._materials[batch] = used
 
     def materials_count(self) -> int:
         """Вернуть число использованных партий материалов.
@@ -118,7 +99,7 @@ class Batch(Readable, Writable):
         Returns:
             Килограммы.
         """
-        return sum(batch.quantity for batch in self._materials)
+        return sum(self._materials.values())
 
     def __eq__(self, other: object) -> bool:
         """Сравнить две партии.

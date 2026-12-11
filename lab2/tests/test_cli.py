@@ -3,6 +3,7 @@
 import io
 import runpy
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -59,7 +60,7 @@ def test_factory_workflow(
         "200",
         "4",
         "500",
-        "2029-01-01",
+        date.today().isoformat(),
         "7",
         "Z-1",
         "6",
@@ -95,6 +96,7 @@ def test_factory_workflow(
     assert "не прошла ОТК" in output
     assert "Сырьё: 20 кг. Готовых деталей: 0." in output
     assert "Сырьё: 14 кг. Готовых деталей: 4." in output
+    assert "Израсходовано 6 кг сырья." in output
     assert "Заказ Z-1 отгружен." in output
     assert "Сырьё: 14 кг. Готовых деталей: 0." in output
 

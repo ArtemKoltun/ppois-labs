@@ -81,9 +81,3 @@ class TestDepartment:
             department: Фикстура отдела.
         """
         assert "Инженерный отдел" in str(department)
-
-    def test_parse(self) -> None:
-        """from_string разбирает отдел."""
-        d: Department = Department.from_string("Отдел, Иванов")
-        assert d.name == "Отдел"
-        assert d._head_name == "Иванов"

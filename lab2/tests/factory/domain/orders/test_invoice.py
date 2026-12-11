@@ -8,7 +8,10 @@ Module: tests.factory.domain.orders.test_invoice
 # Imports
 # ---------------------------------------------------------------------------
 
+import pytest
+
 from common.domain.money import Money
+from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.orders.invoice import Invoice
 
 # ---------------------------------------------------------------------------
@@ -43,9 +46,17 @@ class TestInvoice:
         Args:
             invoice: Фикстура счёта.
         """
-        invoice.mark_paid()
         invoice.cancel()
         assert not invoice.is_paid
+        assert not invoice.is_overdue("2026-02-01")
+        with pytest.raises(InvalidOrderError):
+            invoice.mark_paid()
+
+    def test_paid_invoice_cannot_be_cancelled(self, invoice: Invoice) -> None:
+        invoice.mark_paid()
+        with pytest.raises(InvalidOrderError):
+            invoice.cancel()
+        assert invoice.is_paid
 
     def test_is_overdue(self, invoice: Invoice) -> None:
         """is_overdue проверяет просрочку.
@@ -76,7 +87,7 @@ class TestInvoice:
             order=invoice._order,
             customer=invoice._customer,
             amount=Money(amount=1.0),
-            issue_date="X",
+            issue_date="2026-01-20",
         )
         assert invoice == other
         assert invoice != "not invoice"
@@ -92,7 +103,7 @@ class TestInvoice:
             order=invoice._order,
             customer=invoice._customer,
             amount=Money(amount=1.0),
-            issue_date="X",
+            issue_date="2026-01-20",
         )
         assert hash(invoice) == hash(other)
 

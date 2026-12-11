@@ -10,9 +10,10 @@ Module: factory.domain.orders.invoice
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
+from datetime import date
+
 from common.domain.money import Money
+from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.orders.customer import Customer
 from factory.domain.orders.order import Order
 
@@ -20,7 +21,7 @@ from factory.domain.orders.order import Order
 # Classes
 # ---------------------------------------------------------------------------
 
-class Invoice(Readable, Writable):
+class Invoice:
     """Счёт на оплату заказа.
 
     Attributes:
@@ -29,7 +30,9 @@ class Invoice(Readable, Writable):
         _customer: Клиент.
         _amount: Сумма.
         _issue_date: Дата выставления.
+        _due_date: Последний день оплаты.
         _is_paid: Признак оплаты.
+        _is_cancelled: Признак отмены.
     """
 
     def __init__(
@@ -39,6 +42,7 @@ class Invoice(Readable, Writable):
         customer: Customer,
         amount: Money,
         issue_date: str,
+        due_date: str | None = None,
     ) -> None:
         """Создать счёт.
 
@@ -48,34 +52,21 @@ class Invoice(Readable, Writable):
             customer: Клиент.
             amount: Сумма.
             issue_date: Дата.
+            due_date: Срок оплаты, по умолчанию в день выставления.
         """
         self._number: str = number
         self._order: Order = order
         self._customer: Customer = customer
         self._amount: Money = amount
         self._issue_date: str = issue_date
-        self._is_paid: bool = False
-
-    @classmethod
-    def _parse(cls, text: str) -> Invoice:
-        """Разобрать счёт из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        order: Order = Order.from_string(parts[1])
-        customer: Customer = Customer.from_string(parts[2])
-        return cls(
-            number=parts[0],
-            order=order,
-            customer=customer,
-            amount=Money(amount=float(parts[3])),
-            issue_date=parts[4],
+        issued = date.fromisoformat(issue_date)
+        self._due_date: date = (
+            issued if due_date is None else date.fromisoformat(due_date)
         )
+        if self._due_date < issued:
+            raise ValueError("Срок оплаты не может быть раньше даты счёта.")
+        self._is_paid: bool = False
+        self._is_cancelled: bool = False
 
     @property
     def number(self) -> str:
@@ -110,6 +101,8 @@ class Invoice(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
+        if self._is_paid or self._is_cancelled:
+            raise InvalidOrderError(f"Счёт {self._number} уже закрыт.")
         self._is_paid = True
 
     def cancel(self) -> None:
@@ -118,7 +111,9 @@ class Invoice(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
-        self._is_paid = False
+        if self._is_paid:
+            raise InvalidOrderError(f"Счёт {self._number} уже оплачен.")
+        self._is_cancelled = True
 
     def is_overdue(self, current_date: str) -> bool:
         """Проверить, просрочен ли счёт.
@@ -133,7 +128,10 @@ class Invoice(Readable, Writable):
             Простое сравнение строк в формате ISO работает
             корректно для дат в формате ``"YYYY-MM-DD"``.
         """
-        return not self._is_paid and current_date > self._issue_date
+        return (
+            not self._is_paid and not self._is_cancelled
+            and date.fromisoformat(current_date) > self._due_date
+        )
 
     def __eq__(self, other: object) -> bool:
         """Сравнить два счёта.

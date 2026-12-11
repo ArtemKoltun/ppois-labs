@@ -10,15 +10,13 @@ Module: factory.domain.orders.customer
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.domain.address import Address
 
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class Customer(Readable, Writable):
+class Customer:
     """Клиент завода — покупатель деталей.
 
     Attributes:
@@ -58,32 +56,6 @@ class Customer(Readable, Writable):
         self._inn: str = inn
         self._contact_person: str = contact_person
         self._phone: str = phone
-
-    @classmethod
-    def _parse(cls, text: str) -> Customer:
-        """Разобрать клиента из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        address: Address = Address(
-            country=parts[1],
-            city=parts[2],
-            street=parts[3],
-            building=parts[4],
-            postal_code=parts[5],
-        )
-        return cls(
-            name=parts[0],
-            address=address,
-            inn=parts[6],
-            contact_person=parts[7],
-            phone=parts[8],
-        )
 
     @property
     def name(self) -> str:

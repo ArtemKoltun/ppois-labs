@@ -12,8 +12,6 @@ from __future__ import annotations
 
 from math import isclose, isfinite
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.exceptions.material_exceptions import (
     InsufficientMaterialError,
 )
@@ -24,7 +22,7 @@ from factory.domain.materials.supplier import Supplier
 # Classes
 # ---------------------------------------------------------------------------
 
-class MaterialBatch(Readable, Writable):
+class MaterialBatch:
     """Партия материала от поставщика.
 
     Attributes:
@@ -57,26 +55,6 @@ class MaterialBatch(Readable, Writable):
         self._supplier: Supplier = supplier
         self._quantity: float = quantity
         self._batch_number: str = batch_number
-
-    @classmethod
-    def _parse(cls, text: str) -> MaterialBatch:
-        """Разобрать партию из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр ``MaterialBatch``.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        material: Material = Material.from_string(parts[0])
-        supplier: Supplier = Supplier.from_string(parts[1])
-        return cls(
-            material=material,
-            supplier=supplier,
-            quantity=float(parts[2]),
-            batch_number=parts[3],
-        )
 
     @property
     def number(self) -> str:

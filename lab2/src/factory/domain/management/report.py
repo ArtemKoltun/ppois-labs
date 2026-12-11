@@ -10,8 +10,6 @@ Module: factory.domain.management.report
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from factory.domain.management.statistics import Statistics
 from factory.domain.personnel.employee import Employee
 
@@ -19,7 +17,7 @@ from factory.domain.personnel.employee import Employee
 # Classes
 # ---------------------------------------------------------------------------
 
-class Report(Readable, Writable):
+class Report:
     """Отчёт о работе завода за период.
 
     Attributes:
@@ -53,26 +51,6 @@ class Report(Readable, Writable):
         self._period: str = period
         self._author: Employee = author
         self._statistics: Statistics = statistics
-
-    @classmethod
-    def _parse(cls, text: str) -> Report:
-        """Разобрать отчёт из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        author: Employee = Employee.from_string(parts[2])
-        statistics: Statistics = Statistics.from_string(parts[3])
-        return cls(
-            title=parts[0],
-            period=parts[1],
-            author=author,
-            statistics=statistics,
-        )
 
     @property
     def title(self) -> str:

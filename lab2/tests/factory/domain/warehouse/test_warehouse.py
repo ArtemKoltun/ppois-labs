@@ -189,10 +189,3 @@ class TestWarehouse:
         """
         w: Warehouse = _make_warehouse(address)
         assert "Главный склад" in str(w)
-
-    def test_parse(self) -> None:
-        """from_string разбирает склад."""
-        w: Warehouse = Warehouse.from_string(
-            "Склад; Россия; Москва; Ленина; 5; 101000; 500; 1000"
-        )
-        assert w.name == "Склад"

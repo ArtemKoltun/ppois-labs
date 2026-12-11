@@ -10,15 +10,13 @@ Module: factory.domain.equipment.maintenance_record
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from factory.domain.equipment.equipment import Equipment
 
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class MaintenanceRecord(Readable, Writable):
+class MaintenanceRecord:
     """Запись о проведённом ТО.
 
     Attributes:
@@ -51,26 +49,6 @@ class MaintenanceRecord(Readable, Writable):
         self._date: str = date
         self._description: str = description
         self._cost: float = cost
-
-    @classmethod
-    def _parse(cls, text: str) -> MaintenanceRecord:
-        """Разобрать запись из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        equipment: Equipment = Equipment.from_string(parts[0])
-        return cls(
-            equipment=equipment,
-            performed_by=parts[1],
-            date=parts[2],
-            description=parts[3],
-            cost=float(parts[4]),
-        )
 
     @property
     def cost(self) -> float:

@@ -10,16 +10,15 @@ Module: factory.domain.orders.payment
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.domain.money import Money
+from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.orders.invoice import Invoice
 
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class Payment(Readable, Writable):
+class Payment:
     """Платёж по счёту.
 
     Attributes:
@@ -49,25 +48,6 @@ class Payment(Readable, Writable):
         self._date: str = date
         self._method: str = method
 
-    @classmethod
-    def _parse(cls, text: str) -> Payment:
-        """Разобрать платёж из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        invoice: Invoice = Invoice.from_string(parts[0])
-        return cls(
-            invoice=invoice,
-            amount=Money(amount=float(parts[1])),
-            date=parts[2],
-            method=parts[3],
-        )
-
     @property
     def amount(self) -> Money:
         """Сумма платежа.
@@ -92,7 +72,17 @@ class Payment(Readable, Writable):
         Returns:
             ``True``, если сумма не меньше суммы счёта.
         """
-        return self._amount.amount >= self._invoice.amount.amount
+        due = self._invoice.amount
+        return (
+            self._amount.currency == due.currency
+            and self._amount.amount >= due.amount
+        )
+
+    def apply(self) -> None:
+        """Закрыть счёт платежом достаточной суммы в валюте счёта."""
+        if not self.covers_invoice():
+            raise InvalidOrderError("Сумма или валюта платежа не соответствует счёту.")
+        self._invoice.mark_paid()
 
     def is_electronic(self) -> bool:
         """Проверить, электронный ли платёж.

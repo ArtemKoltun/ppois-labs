@@ -12,8 +12,6 @@ from __future__ import annotations
 
 from math import isfinite
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.enums.material_type import MaterialType
 from common.exceptions.material_exceptions import (
     InvalidMaterialError,
@@ -23,7 +21,7 @@ from common.exceptions.material_exceptions import (
 # Classes
 # ---------------------------------------------------------------------------
 
-class Material(Readable, Writable):
+class Material:
     """Материал для изготовления деталей.
 
     Attributes:
@@ -67,24 +65,6 @@ class Material(Readable, Writable):
         self._material_type: str = material_type
         self._density: float = density
         self._cost_per_kg: float = cost_per_kg
-
-    @classmethod
-    def _parse(cls, text: str) -> Material:
-        """Разобрать материал из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр ``Material``.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        return cls(
-            name=parts[0],
-            material_type=parts[1],
-            density=float(parts[2]),
-            cost_per_kg=float(parts[3]),
-        )
 
     @property
     def name(self) -> str:

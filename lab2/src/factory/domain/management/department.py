@@ -12,9 +12,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
-
 if TYPE_CHECKING:
     from factory.domain.personnel.employee import Employee
 
@@ -22,7 +19,7 @@ if TYPE_CHECKING:
 # Classes
 # ---------------------------------------------------------------------------
 
-class Department(Readable, Writable):
+class Department:
     """Административный отдел завода.
 
     Attributes:
@@ -50,19 +47,6 @@ class Department(Readable, Writable):
         self._name: str = name
         self._head_name: str = head_name
         self._employees: list[Employee] = []
-
-    @classmethod
-    def _parse(cls, text: str) -> Department:
-        """Разобрать отдел из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        return cls(name=parts[0], head_name=parts[1])
 
     @property
     def name(self) -> str:

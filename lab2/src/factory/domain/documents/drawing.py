@@ -50,6 +50,7 @@ class Drawing(Document):
         self._part: Part = part
         self._scale: str = scale
         self._format: str = format_
+        self._signed = document.is_signed()
 
     def is_large_format(self) -> bool:
         """Проверить крупный формат.
@@ -65,7 +66,10 @@ class Drawing(Document):
         Returns:
             ``True``, если масштаб содержит увеличение.
         """
-        return self._scale.startswith("2") or self._scale.startswith("5")
+        drawing, actual = (int(value) for value in self._scale.split(":"))
+        if min(drawing, actual) <= 0:
+            raise ValueError("Обе стороны масштаба должны быть положительными.")
+        return drawing > actual
 
     def matches_part(self, part: Part) -> bool:
         """Проверить соответствие детали.

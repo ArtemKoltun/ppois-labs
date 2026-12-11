@@ -10,14 +10,13 @@ Module: factory.domain.warehouse.storage_unit
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
+from math import isfinite
 
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class StorageUnit(Readable, Writable):
+class StorageUnit:
     """Единица хранения на складе — стеллаж, ячейка, паллета.
 
     Attributes:
@@ -47,30 +46,14 @@ class StorageUnit(Readable, Writable):
         """
         if not code:
             raise ValueError("код не может быть пустым")
-        if max_weight <= 0:
-            raise ValueError("вес должен быть положительным")
+        if not isfinite(max_weight) or max_weight <= 0:
+            raise ValueError("предельный вес должен быть конечным и положительным")
+        if not isfinite(current_weight) or current_weight < 0:
+            raise ValueError("текущий вес должен быть конечным и неотрицательным")
         self._code: str = code
         self._type: str = unit_type
         self._max_weight: float = max_weight
         self._current_weight: float = current_weight
-
-    @classmethod
-    def _parse(cls, text: str) -> StorageUnit:
-        """Разобрать единицу из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        return cls(
-            code=parts[0],
-            unit_type=parts[1],
-            max_weight=float(parts[2]),
-            current_weight=float(parts[3]),
-        )
 
     @property
     def code(self) -> str:
@@ -102,6 +85,8 @@ class StorageUnit(Readable, Writable):
         Raises:
             ValueError: Если превышен максимальный вес.
         """
+        if not isfinite(weight) or weight <= 0:
+            raise ValueError("вес груза должен быть конечным и положительным")
         if self._current_weight + weight > self._max_weight:
             raise ValueError("превышен максимальный вес")
         self._current_weight += weight

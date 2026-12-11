@@ -8,6 +8,9 @@ Module: tests.factory.domain.management.test_statistics
 # Imports
 # ---------------------------------------------------------------------------
 
+import pytest
+
+from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.management.statistics import Statistics
 from factory.domain.orders.order import Order
 from factory.domain.parts.part import Part
@@ -23,6 +26,8 @@ from factory.domain.workshops.production_process import (
 def _make_production_order(
     part: Part,
     quantity: int = 10,
+    *,
+    completed: bool = True,
 ) -> ProductionOrder:
     """Создать заказ на производство.
 
@@ -36,13 +41,17 @@ def _make_production_order(
     process: ProductionProcess = ProductionProcess(
         name="Процесс", part=part, duration_hours=1.0
     )
-    return ProductionOrder(
-        number="PO-X",
+    order = ProductionOrder(
+        number=f"PO-{quantity}",
         part=part,
         quantity=quantity,
         process=process,
         deadline="X",
     )
+    if completed:
+        order.start()
+        order.complete()
+    return order
 
 
 # ---------------------------------------------------------------------------
@@ -108,15 +117,20 @@ class TestStatistics:
         statistics.add_production_order(
             _make_production_order(piston_part, quantity=20)
         )
+        new = _make_production_order(piston_part, quantity=30, completed=False)
+        statistics.add_production_order(new)
+        with pytest.raises(InvalidOrderError):
+            statistics.add_production_order(new)
+        assert statistics.total_produced_quantity() == 30
+        new.cancel()
         assert statistics.total_produced_quantity() == 30
 
-    def test_record_defects(self, statistics: Statistics) -> None:
-        """record_defects увеличивает брак.
-
-        Args:
-            statistics: Фикстура статистики.
-        """
+    def test_record_defects(self, statistics: Statistics, piston_part: Part) -> None:
+        statistics.add_production_order(_make_production_order(piston_part))
         statistics.record_defects(5)
+        for invalid in (-1, 6):
+            with pytest.raises(ValueError):
+                statistics.record_defects(invalid)
         assert statistics.defects_count == 5
 
     def test_defect_rate(
@@ -187,9 +201,3 @@ class TestStatistics:
             statistics: Фикстура статистики.
         """
         assert "2026-01" in str(statistics)
-
-    def test_parse(self) -> None:
-        """from_string разбирает статистику."""
-        s: Statistics = Statistics.from_string("2026-02, 5")
-        assert s.period == "2026-02"
-        assert s.defects_count == 5

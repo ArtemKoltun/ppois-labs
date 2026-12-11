@@ -10,8 +10,6 @@ Module: factory.domain.workshops.quality_inspection
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.exceptions.part_exceptions import (
     QualityControlFailedError,
 )
@@ -24,12 +22,11 @@ from factory.domain.parts.part import Part
 _PASS_THRESHOLD: float = 0.95
 """Минимальная доля годных деталей для успешной проверки."""
 
-
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class QualityInspection(Readable, Writable):
+class QualityInspection:
     """Проверка партии деталей отделом технического контроля.
 
     Attributes:
@@ -66,28 +63,13 @@ class QualityInspection(Readable, Writable):
         self._passed_count: int = 0
         self._date: str = date
 
-    @classmethod
-    def _parse(cls, text: str) -> QualityInspection:
-        """Разобрать проверку из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        part: Part = Part.from_string(parts[0])
-        return cls(
-            part=part,
-            inspector_name=parts[1],
-            batch_size=int(parts[2]),
-            date=parts[4],
-        )
-
     @property
     def part(self) -> Part:
         return self._part
+
+    @property
+    def inspection_date(self) -> str:
+        return self._date
 
     @property
     def batch_size(self) -> int:
@@ -119,8 +101,6 @@ class QualityInspection(Readable, Writable):
         Returns:
             Число от 0 до 1.
         """
-        if self._batch_size == 0:
-            return 0.0
         return self._passed_count / self._batch_size
 
     def is_successful(self) -> bool:

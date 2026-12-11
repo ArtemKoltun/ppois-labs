@@ -11,7 +11,7 @@ Module: tests.factory.domain.equipment.test_equipment
 import pytest
 
 from common.enums.equipment_status import EquipmentStatus
-from common.exceptions import EquipmentBrokenError
+from common.exceptions import EquipmentBrokenError, EquipmentNotAvailableError
 from factory.domain.equipment.equipment import Equipment
 
 # ---------------------------------------------------------------------------
@@ -69,6 +69,19 @@ class TestEquipment:
         equipment.start()
         equipment.stop()
         assert equipment.status is EquipmentStatus.IDLE
+
+    def test_maintenance(self, equipment: Equipment) -> None:
+        equipment.start()
+        assert not equipment.is_available()
+        with pytest.raises(EquipmentNotAvailableError):
+            equipment.begin_maintenance()
+        equipment.mark_broken()
+        equipment.begin_maintenance()
+        with pytest.raises(EquipmentNotAvailableError):
+            equipment.start()
+        assert equipment.status is EquipmentStatus.MAINTENANCE
+        equipment.finish_maintenance()
+        assert equipment.is_available()
 
     def test_add_hours(self, equipment: Equipment) -> None:
         """add_hours увеличивает счётчик.
@@ -146,11 +159,3 @@ class TestEquipment:
         text: str = str(equipment)
         assert "Токарный 16К20" in text
         assert "INV-001" in text
-
-    def test_parse(self) -> None:
-        """from_string разбирает оборудование."""
-        eq: Equipment = Equipment.from_string(
-            "Станок, INV-42, 2019, working"
-        )
-        assert eq.name == "Станок"
-        assert eq.status is EquipmentStatus.WORKING

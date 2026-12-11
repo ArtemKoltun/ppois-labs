@@ -10,8 +10,6 @@ Module: factory.domain.parts.specification
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.exceptions.part_exceptions import InvalidSpecificationError
 
 # ---------------------------------------------------------------------------
@@ -21,12 +19,11 @@ from common.exceptions.part_exceptions import InvalidSpecificationError
 _DEFAULT_TOLERANCE: float = 0.1
 """Допуск по умолчанию в миллиметрах."""
 
-
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class Specification(Readable, Writable):
+class Specification:
     """Техническая спецификация детали.
 
     Attributes:
@@ -70,25 +67,6 @@ class Specification(Readable, Writable):
         self._surface_finish: str = surface_finish
         self._material_type: str = material_type
         self._notes: str = notes
-
-    @classmethod
-    def _parse(cls, text: str) -> Specification:
-        """Разобрать спецификацию из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр ``Specification``.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        return cls(
-            part_name=parts[0],
-            tolerance=float(parts[1]),
-            surface_finish=parts[2],
-            material_type=parts[3],
-            notes=parts[4] if len(parts) > 4 else "",
-        )
 
     @property
     def part_name(self) -> str:

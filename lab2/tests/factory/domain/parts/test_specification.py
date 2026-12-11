@@ -102,19 +102,3 @@ class TestSpecification:
         text: str = str(specification)
         assert "Поршень" in text
         assert "0.05" in text
-
-    def test_parse(self) -> None:
-        """from_string разбирает спецификацию."""
-        spec: Specification = Specification.from_string(
-            "Вал, 0.1, Ra 3.2, steel, примечание"
-        )
-        assert spec.part_name == "Вал"
-        assert spec.tolerance == 0.1
-        assert spec.surface_finish == "Ra 3.2"
-
-    def test_parse_no_notes(self) -> None:
-        """from_string без примечаний."""
-        spec: Specification = Specification.from_string(
-            "Вал, 0.1, Ra 3.2, steel"
-        )
-        assert spec.part_name == "Вал"

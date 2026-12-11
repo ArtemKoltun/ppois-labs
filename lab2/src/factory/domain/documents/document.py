@@ -10,15 +10,13 @@ Module: factory.domain.documents.document
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from factory.domain.personnel.employee import Employee
 
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class Document(Readable, Writable):
+class Document:
     """Базовый документ завода.
 
     Attributes:
@@ -52,25 +50,7 @@ class Document(Readable, Writable):
         self._date: str = date
         self._author: Employee = author
         self._title: str = title
-
-    @classmethod
-    def _parse(cls, text: str) -> Document:
-        """Разобрать документ из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        author: Employee = Employee.from_string(parts[2])
-        return cls(
-            number=parts[0],
-            date=parts[1],
-            author=author,
-            title=parts[3],
-        )
+        self._signed: bool = False
 
     @property
     def number(self) -> str:
@@ -113,7 +93,12 @@ class Document(Readable, Writable):
         Returns:
             ``True``.
         """
-        return True
+        return self._signed
+
+    def sign(self) -> None:
+        """Подписать документ от имени доступного автора."""
+        self._author.ensure_available()
+        self._signed = True
 
     def __eq__(self, other: object) -> bool:
         """Сравнить два документа.

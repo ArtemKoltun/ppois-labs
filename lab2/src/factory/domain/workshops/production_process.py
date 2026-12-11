@@ -10,8 +10,6 @@ Module: factory.domain.workshops.production_process
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from factory.domain.parts.part import Part
 from factory.domain.workshops.workshop import Workshop
 
@@ -19,7 +17,7 @@ from factory.domain.workshops.workshop import Workshop
 # Classes
 # ---------------------------------------------------------------------------
 
-class ProductionProcess(Readable, Writable):
+class ProductionProcess:
     """Технологический процесс изготовления детали.
 
     Attributes:
@@ -50,24 +48,6 @@ class ProductionProcess(Readable, Writable):
             list(workshops) if workshops else []
         )
         self._duration_hours: float = duration_hours
-
-    @classmethod
-    def _parse(cls, text: str) -> ProductionProcess:
-        """Разобрать процесс из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        part: Part = Part.from_string(parts[1])
-        return cls(
-            name=parts[0],
-            part=part,
-            duration_hours=float(parts[2]),
-        )
 
     @property
     def name(self) -> str:

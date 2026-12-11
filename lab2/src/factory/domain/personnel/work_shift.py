@@ -10,15 +10,13 @@ Module: factory.domain.personnel.work_shift
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from factory.domain.personnel.employee import Employee
 
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class WorkShift(Readable, Writable):
+class WorkShift:
     """Рабочая смена.
 
     Attributes:
@@ -46,29 +44,14 @@ class WorkShift(Readable, Writable):
         """
         if not 0 <= start_hour < 24:
             raise ValueError("час начала вне диапазона")
-        if not 0 < end_hour <= 24:
+        if not 0 <= end_hour <= 24:
             raise ValueError("час окончания вне диапазона")
+        if start_hour == end_hour:
+            raise ValueError("Смена должна длиться хотя бы час.")
         self._name: str = name
         self._start_hour: int = start_hour
         self._end_hour: int = end_hour
         self._employees: list[Employee] = []
-
-    @classmethod
-    def _parse(cls, text: str) -> WorkShift:
-        """Разобрать смену из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        return cls(
-            name=parts[0],
-            start_hour=int(parts[1]),
-            end_hour=int(parts[2]),
-        )
 
     @property
     def name(self) -> str:
@@ -106,6 +89,9 @@ class WorkShift(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
+        employee.ensure_available()
+        if employee in self._employees:
+            raise ValueError("Сотрудник уже записан на смену.")
         self._employees.append(employee)
 
     def remove_employee(self, employee: Employee) -> None:
@@ -126,7 +112,8 @@ class WorkShift(Readable, Writable):
         Returns:
             Часы.
         """
-        return self._end_hour - self._start_hour
+        hours = self._end_hour - self._start_hour
+        return hours if hours > 0 else hours + 24
 
     def employee_count(self) -> int:
         """Вернуть число сотрудников.

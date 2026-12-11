@@ -10,11 +10,14 @@ Module: factory.domain.orders.order
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
+from datetime import date
+
 from common.domain.money import Money
 from common.enums.order_status import OrderStatus
-from common.exceptions.order_exceptions import InvalidOrderError
+from common.exceptions.order_exceptions import (
+    InvalidOrderError,
+    ProductionDeadlineMissedError,
+)
 from factory.domain.orders.customer import Customer
 from factory.domain.parts.part import Part
 
@@ -22,7 +25,7 @@ from factory.domain.parts.part import Part
 # Classes
 # ---------------------------------------------------------------------------
 
-class Order(Readable, Writable):
+class Order:
     """Заказ клиента на изготовление деталей.
 
     Attributes:
@@ -76,30 +79,6 @@ class Order(Readable, Writable):
         self._deadline: str = deadline
         self._created_date: str = created_date
         self._notes: str = ""
-
-    @classmethod
-    def _parse(cls, text: str) -> Order:
-        """Разобрать заказ из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        customer: Customer = Customer.from_string(parts[1])
-        part: Part = Part.from_string(parts[2])
-        price: Money = Money(amount=float(parts[4]))
-        return cls(
-            number=parts[0],
-            customer=customer,
-            part=part,
-            quantity=int(parts[3]),
-            price=price,
-            deadline=parts[5],
-            created_date=parts[6],
-        )
 
     @property
     def number(self) -> str:
@@ -175,6 +154,13 @@ class Order(Readable, Writable):
             raise InvalidOrderError(
                 f"Заказ {self._number}: статус «{self._status}», "
                 f"ожидается «{expected}»."
+            )
+
+    def require_production_deadline(self, produced_date: str) -> None:
+        """Проверить срок выпуска, включая последний день."""
+        if date.fromisoformat(produced_date) > date.fromisoformat(self._deadline):
+            raise ProductionDeadlineMissedError(
+                f"Пропущен срок выпуска по заказу {self._number}: {self._deadline}."
             )
 
     def is_active(self) -> bool:

@@ -12,8 +12,6 @@ from __future__ import annotations
 
 from math import isfinite
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.enums.part_type import PartType
 from common.exceptions.part_exceptions import InvalidPartError
 from factory.domain.materials.material import Material
@@ -23,7 +21,7 @@ from factory.domain.parts.specification import Specification
 # Classes
 # ---------------------------------------------------------------------------
 
-class Part(Readable, Writable):
+class Part:
     """Базовая автомобильная деталь.
 
     Attributes:
@@ -63,33 +61,6 @@ class Part(Readable, Writable):
         self._weight: float = weight
         self._specification: Specification = specification
         self._material: Material = material
-
-    @classmethod
-    def _parse(cls, text: str) -> Part:
-        """Разобрать деталь из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр ``Part``.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        material: Material = Material(
-            name=parts[4], material_type=parts[5],
-            density=float(parts[6]), cost_per_kg=float(parts[7]),
-        )
-        spec: Specification = Specification(
-            part_name=parts[0], tolerance=float(parts[8]),
-            surface_finish=parts[9], material_type=parts[5],
-        )
-        return cls(
-            name=parts[0],
-            part_type=PartType(parts[1]),
-            weight=float(parts[2]),
-            specification=spec,
-            material=material,
-        )
 
     @property
     def name(self) -> str:

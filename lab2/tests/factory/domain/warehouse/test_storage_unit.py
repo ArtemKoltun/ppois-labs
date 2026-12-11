@@ -19,6 +19,13 @@ from factory.domain.warehouse.storage_unit import StorageUnit
 class TestStorageUnit:
     """Проверки класса StorageUnit."""
 
+    @pytest.mark.parametrize("weight", [-1.0, float("nan")])
+    def test_invalid_load_preserves_weight(self, weight: float) -> None:
+        unit = StorageUnit("X", "стеллаж", max_weight=100, current_weight=20)
+        with pytest.raises(ValueError):
+            unit.load(weight)
+        assert unit.current_weight == 20
+
     def test_creates(self) -> None:
         """Единица хранения создаётся."""
         unit: StorageUnit = StorageUnit(
@@ -112,11 +119,3 @@ class TestStorageUnit:
             code="A-01", unit_type="стеллаж", max_weight=1000.0
         )
         assert "A-01" in str(unit)
-
-    def test_parse(self) -> None:
-        """from_string разбирает единицу."""
-        unit: StorageUnit = StorageUnit.from_string(
-            "B-05, паллета, 800, 200"
-        )
-        assert unit.code == "B-05"
-        assert unit.current_weight == 200.0

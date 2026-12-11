@@ -88,7 +88,10 @@ class TestQualityCertificate:
         cert: QualityCertificate = _make_certificate(
             document, piston_part, valid_until="2026-12-31"
         )
+        assert not cert.is_valid_for("2026-06-01")
+        cert.sign()
         assert cert.is_valid_for("2026-06-01")
+        assert not cert.is_valid_for("2025-12-31")
         assert not cert.is_valid_for("2027-01-01")
 
     def test_passed_all_checks(

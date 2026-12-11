@@ -10,8 +10,6 @@ Module: factory.domain.workshops.production_order
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.enums.order_status import OrderStatus
 from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.parts.part import Part
@@ -21,7 +19,7 @@ from factory.domain.workshops.production_process import ProductionProcess
 # Classes
 # ---------------------------------------------------------------------------
 
-class ProductionOrder(Readable, Writable):
+class ProductionOrder:
     """Заказ на изготовление партии деталей.
 
     Attributes:
@@ -61,29 +59,6 @@ class ProductionOrder(Readable, Writable):
         self._process: ProductionProcess = process
         self._status: OrderStatus = OrderStatus.NEW
         self._deadline: str = deadline
-
-    @classmethod
-    def _parse(cls, text: str) -> ProductionOrder:
-        """Разобрать заказ из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        part: Part = Part.from_string(parts[1])
-        process: ProductionProcess = ProductionProcess.from_string(
-            parts[3]
-        )
-        return cls(
-            number=parts[0],
-            part=part,
-            quantity=int(parts[2]),
-            process=process,
-            deadline=parts[4],
-        )
 
     @property
     def number(self) -> str:

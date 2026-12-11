@@ -73,6 +73,8 @@ class TestDocument:
         Args:
             document: Фикстура документа.
         """
+        assert not document.is_signed()
+        document.sign()
         assert document.is_signed()
 
     def test_equality(self, document: Document) -> None:

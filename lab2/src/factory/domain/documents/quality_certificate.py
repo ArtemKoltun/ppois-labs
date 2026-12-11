@@ -10,6 +10,8 @@ Module: factory.domain.documents.quality_certificate
 
 from __future__ import annotations
 
+from datetime import date as calendar_date
+
 from factory.domain.documents.document import Document
 from factory.domain.parts.part import Part
 from factory.domain.workshops.quality_inspection import (
@@ -63,7 +65,19 @@ class QualityCertificate(Document):
         Returns:
             ``True``, если дата не позже срока действия.
         """
-        return date <= self._valid_until
+        return (
+            self.is_signed()
+            and calendar_date.fromisoformat(self._date)
+            <= calendar_date.fromisoformat(date)
+            <= calendar_date.fromisoformat(self._valid_until)
+        )
+
+    def sign(self) -> None:
+        """Подписать сертификат после успешной проверки детали."""
+        if self._inspection.part is not self._part:
+            raise ValueError("Проверка ОТК относится к другой детали.")
+        self._inspection.raise_if_failed()
+        super().sign()
 
     def passed_all_checks(self) -> bool:
         """Проверить, прошла ли партия ОТК.

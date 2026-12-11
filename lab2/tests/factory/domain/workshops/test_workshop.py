@@ -108,11 +108,3 @@ class TestWorkshop:
         """
         text: str = str(workshop)
         assert "Механический" in text
-
-    def test_parse(self) -> None:
-        """from_string разбирает цех."""
-        w: Workshop = Workshop.from_string(
-            "Литейный, 2, 800, Петров"
-        )
-        assert w.name == "Литейный"
-        assert w.number == 2

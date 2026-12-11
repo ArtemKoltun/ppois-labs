@@ -10,14 +10,11 @@ Module: factory.domain.workshops.workshop
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
-
 # ---------------------------------------------------------------------------
 # Classes
 # ---------------------------------------------------------------------------
 
-class Workshop(Readable, Writable):
+class Workshop:
     """Производственный цех.
 
     Attributes:
@@ -57,24 +54,6 @@ class Workshop(Readable, Writable):
         self._area: float = area
         self._workshop_head: str = workshop_head
         self._employee_count: int = 0
-
-    @classmethod
-    def _parse(cls, text: str) -> Workshop:
-        """Разобрать цех из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        return cls(
-            name=parts[0],
-            number=int(parts[1]),
-            area=float(parts[2]),
-            workshop_head=parts[3],
-        )
 
     @property
     def name(self) -> str:

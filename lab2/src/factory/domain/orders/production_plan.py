@@ -10,8 +10,6 @@ Module: factory.domain.orders.production_plan
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from factory.domain.orders.order import Order
 from factory.domain.workshops.workshop import Workshop
 
@@ -19,7 +17,7 @@ from factory.domain.workshops.workshop import Workshop
 # Classes
 # ---------------------------------------------------------------------------
 
-class ProductionPlan(Readable, Writable):
+class ProductionPlan:
     """План производства на период.
 
     Attributes:
@@ -46,24 +44,6 @@ class ProductionPlan(Readable, Writable):
         self._orders: list[Order] = []
         self._workshop: Workshop = workshop
         self._target_output: int = target_output
-
-    @classmethod
-    def _parse(cls, text: str) -> ProductionPlan:
-        """Разобрать план из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        workshop: Workshop = Workshop.from_string(parts[1])
-        return cls(
-            period=parts[0],
-            workshop=workshop,
-            target_output=int(parts[2]),
-        )
 
     @property
     def period(self) -> str:

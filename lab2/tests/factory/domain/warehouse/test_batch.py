@@ -121,12 +121,12 @@ class TestBatch:
             quantity=100,
             produced_date="X",
         )
-        batch.add_material_batch(
-            _make_material_batch(steel, supplier, quantity=30.0)
-        )
-        batch.add_material_batch(
-            _make_material_batch(steel, supplier, quantity=20.0)
-        )
+        first = MaterialBatch(steel, supplier, 100.0, "MB-001")
+        second = MaterialBatch(steel, supplier, 100.0, "MB-002")
+        batch.add_material_batch(first, 30)
+        batch.add_material_batch(second, 20)
+        first.consume(30)
+        second.consume(20)
         assert batch.total_material_used() == 50.0
 
     def test_equality(self, piston_part: Part) -> None:

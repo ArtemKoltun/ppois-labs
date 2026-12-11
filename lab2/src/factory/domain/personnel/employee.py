@@ -10,8 +10,6 @@ Module: factory.domain.personnel.employee
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.domain.money import Money
 from common.exceptions.employee_exceptions import (
     EmployeeNotAvailableError,
@@ -23,7 +21,7 @@ from factory.domain.workshops.workshop import Workshop
 # Classes
 # ---------------------------------------------------------------------------
 
-class Employee(Readable, Writable):
+class Employee:
     """Сотрудник завода.
 
     Attributes:
@@ -67,27 +65,6 @@ class Employee(Readable, Writable):
         self._department: Department = department
         self._workshop: Workshop | None = workshop
         self._is_available: bool = True
-
-    @classmethod
-    def _parse(cls, text: str) -> Employee:
-        """Разобрать сотрудника из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        department: Department = Department.from_string(parts[4])
-        salary: Money = Money(amount=float(parts[2]))
-        return cls(
-            name=parts[0],
-            position=parts[1],
-            salary=salary,
-            hire_date=parts[3],
-            department=department,
-        )
 
     @property
     def name(self) -> str:

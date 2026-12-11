@@ -10,8 +10,6 @@ Module: factory.domain.orders.contract
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.domain.money import Money
 from factory.domain.orders.customer import Customer
 
@@ -19,7 +17,7 @@ from factory.domain.orders.customer import Customer
 # Classes
 # ---------------------------------------------------------------------------
 
-class Contract(Readable, Writable):
+class Contract:
     """Договор на поставку деталей.
 
     Attributes:
@@ -54,26 +52,6 @@ class Contract(Readable, Writable):
         self._valid_until: str = valid_until
         self._total_amount: Money = total_amount
         self._is_signed: bool = False
-
-    @classmethod
-    def _parse(cls, text: str) -> Contract:
-        """Разобрать договор из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        customer: Customer = Customer.from_string(parts[1])
-        return cls(
-            number=parts[0],
-            customer=customer,
-            sign_date=parts[2],
-            valid_until=parts[3],
-            total_amount=Money(amount=float(parts[4])),
-        )
 
     @property
     def number(self) -> str:

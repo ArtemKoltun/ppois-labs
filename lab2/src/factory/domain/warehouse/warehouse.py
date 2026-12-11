@@ -12,8 +12,6 @@ from __future__ import annotations
 
 from math import isclose, isfinite
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.domain.address import Address
 from factory.domain.personnel.employee import Employee
 
@@ -21,7 +19,7 @@ from factory.domain.personnel.employee import Employee
 # Classes
 # ---------------------------------------------------------------------------
 
-class Warehouse(Readable, Writable):
+class Warehouse:
     """Склад завода.
 
     Attributes:
@@ -64,31 +62,6 @@ class Warehouse(Readable, Writable):
         self._manager: Employee | None = manager
         self._capacity: float = capacity
         self._current_load: float = 0.0
-
-    @classmethod
-    def _parse(cls, text: str) -> Warehouse:
-        """Разобрать склад из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        address: Address = Address(
-            country=parts[1],
-            city=parts[2],
-            street=parts[3],
-            building=parts[4],
-            postal_code=parts[5],
-        )
-        return cls(
-            name=parts[0],
-            address=address,
-            area=float(parts[6]),
-            capacity=float(parts[7]),
-        )
 
     @property
     def name(self) -> str:
@@ -174,8 +147,6 @@ class Warehouse(Readable, Writable):
         Returns:
             Число от 0 до 1.
         """
-        if self._capacity == 0:
-            return 0.0
         return self._current_load / self._capacity
 
     def is_full(self) -> bool:

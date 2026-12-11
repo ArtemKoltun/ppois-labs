@@ -10,14 +10,12 @@ Module: factory.domain.management.factory
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
 from common.domain.address import Address
 from common.enums.order_status import OrderStatus
-from common.exceptions.material_exceptions import InvalidMaterialError
 from common.exceptions.order_exceptions import InvalidOrderError, OrderNotFoundError
 from factory.domain.management.department import Department
 from factory.domain.orders.order import Order
+from factory.domain.warehouse.batch import Batch
 from factory.domain.warehouse.finished_goods_warehouse import FinishedGoodsWarehouse
 from factory.domain.warehouse.raw_material_warehouse import RawMaterialWarehouse
 from factory.domain.warehouse.warehouse import Warehouse
@@ -28,7 +26,7 @@ from factory.domain.workshops.workshop import Workshop
 # Classes
 # ---------------------------------------------------------------------------
 
-class Factory(Readable, Writable):
+class Factory:
     """Завод по изготовлению автомобильных деталей.
 
     Attributes:
@@ -38,6 +36,7 @@ class Factory(Readable, Writable):
         _warehouses: Список складов.
         _departments: Список отделов.
         _orders: Список заказов.
+        _production_batches: Выпущенные партии по номеру заказа.
     """
 
     def __init__(
@@ -62,26 +61,7 @@ class Factory(Readable, Writable):
         self._warehouses: list[Warehouse] = []
         self._departments: list[Department] = []
         self._orders: list[Order] = []
-
-    @classmethod
-    def _parse(cls, text: str) -> Factory:
-        """Разобрать завод из строки.
-
-        Args:
-            text: Строка с полями через точку с запятой.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(";")]
-        address: Address = Address(
-            country=parts[1],
-            city=parts[2],
-            street=parts[3],
-            building=parts[4],
-            postal_code=parts[5],
-        )
-        return cls(name=parts[0], address=address)
+        self._production_batches: dict[str, Batch] = {}
 
     @property
     def name(self) -> str:
@@ -163,26 +143,33 @@ class Factory(Readable, Writable):
 
     def register_production(
         self, order_number: str, batch_number: str, inspection: QualityInspection
-    ) -> None:
+    ) -> Batch:
         """Списать сырьё и оприходовать партию, принятую ОТК."""
         order = self.find_order(order_number)
         order.require_status(OrderStatus.NEW)
+        order.require_production_deadline(inspection.inspection_date)
         raw = self.find_warehouse(RawMaterialWarehouse)
         finished = self.find_warehouse(FinishedGoodsWarehouse)
-        batch = raw.find_batch(batch_number)
         if inspection.part is not order.part:
             raise InvalidOrderError("ОТК проверил другую деталь.")
-        if batch.material != order.part.material:
-            raise InvalidMaterialError("Материал партии не подходит для заказа.")
         inspection.raise_if_failed()
         if inspection.passed_count < order.quantity:
             raise InvalidOrderError("Годных деталей меньше, чем требуется по заказу.")
-        weight = order.part.weight * inspection.batch_size
-        batch.require_quantity(weight)
+        count = inspection.batch_size
+        weight = order.part.weight * count
+        batch = Batch(order_number, order.part, count, inspection.inspection_date)
+        batch.add_material_batch(raw.find_batch(batch_number), weight)
         finished.accept_part(order.part, inspection.passed_count)
         raw.consume(batch_number, weight)
         order.start()
         order.complete()
+        self._production_batches[order_number] = batch
+        return batch
+
+    def find_production_batch(self, order_number: str) -> Batch:
+        if order_number not in self._production_batches:
+            raise InvalidOrderError(f"По заказу {order_number} ещё не было выпуска.")
+        return self._production_batches[order_number]
 
     def ship_order(self, number: str) -> None:
         """Отгрузить со склада детали по завершённому заказу."""

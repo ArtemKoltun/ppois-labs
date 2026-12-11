@@ -10,8 +10,8 @@ Module: factory.domain.management.statistics
 
 from __future__ import annotations
 
-from common.abstract.readable import Readable
-from common.abstract.writable import Writable
+from common.enums.order_status import OrderStatus
+from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.orders.order import Order
 from factory.domain.workshops.production_order import ProductionOrder
 
@@ -19,7 +19,7 @@ from factory.domain.workshops.production_order import ProductionOrder
 # Classes
 # ---------------------------------------------------------------------------
 
-class Statistics(Readable, Writable):
+class Statistics:
     """Статистика работы завода.
 
     Attributes:
@@ -44,22 +44,6 @@ class Statistics(Readable, Writable):
         self._orders: list[Order] = []
         self._production_orders: list[ProductionOrder] = []
         self._defects_count: int = defects_count
-
-    @classmethod
-    def _parse(cls, text: str) -> Statistics:
-        """Разобрать статистику из строки.
-
-        Args:
-            text: Строка с полями через запятую.
-
-        Returns:
-            Новый экземпляр.
-        """
-        parts: list[str] = [p.strip() for p in text.split(",")]
-        return cls(
-            period=parts[0],
-            defects_count=int(parts[1]),
-        )
 
     @property
     def period(self) -> str:
@@ -102,6 +86,8 @@ class Statistics(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
+        if production_order in self._production_orders:
+            raise InvalidOrderError(f"Заказ {production_order.number} уже учтён.")
         self._production_orders.append(production_order)
 
     def record_defects(self, count: int) -> None:
@@ -113,7 +99,10 @@ class Statistics(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
-        self._defects_count += count
+        total = self._defects_count + count
+        if count < 0 or total > self.total_produced_quantity():
+            raise ValueError("Количество брака должно быть в пределах выпуска.")
+        self._defects_count = total
 
     def total_orders(self) -> int:
         """Вернуть число заказов клиентов.
@@ -138,7 +127,8 @@ class Statistics(Readable, Writable):
             Целое число.
         """
         return sum(
-            po.quantity for po in self._production_orders
+            order.quantity for order in self._production_orders
+            if order.status is OrderStatus.COMPLETED
         )
 
     def defect_rate(self) -> float:

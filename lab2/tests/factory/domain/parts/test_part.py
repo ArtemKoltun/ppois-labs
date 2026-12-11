@@ -173,13 +173,3 @@ class TestPart:
         text: str = str(piston_part)
         assert "Поршень" in text
         assert "piston" in text
-
-    def test_parse(self, specification: Specification) -> None:
-        """from_string разбирает деталь."""
-        line: str = (
-            "Поршень, piston, 1.5, spec, Сталь 45, steel, "
-            "7800, 80, 0.05, Ra 1.6"
-        )
-        part: Part = Part.from_string(line)
-        assert part.name == "Поршень"
-        assert part.weight == 1.5

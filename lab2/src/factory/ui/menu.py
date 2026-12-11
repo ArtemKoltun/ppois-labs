@@ -163,10 +163,11 @@ def _produce(factory: Factory) -> None:
         date.today().isoformat(),
     )
     inspection.record_pass(ask_int("Годных деталей: ", 0, inspection.batch_size))
-    factory.register_production(number, batch_number, inspection)
+    batch = factory.register_production(number, batch_number, inspection)
     print(
         f"Заказ {number}: {order.status}. "
-        f"На склад принято {inspection.passed_count} шт."
+        f"На склад принято {inspection.passed_count} шт. "
+        f"Израсходовано {batch.total_material_used():g} кг сырья."
     )
 
 

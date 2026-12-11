@@ -8,7 +8,10 @@ Module: tests.factory.domain.orders.test_payment
 # Imports
 # ---------------------------------------------------------------------------
 
+import pytest
+
 from common.domain.money import Money
+from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.orders.invoice import Invoice
 from factory.domain.orders.payment import Payment
 
@@ -45,6 +48,18 @@ def _make_payment(
 
 class TestPayment:
     """Проверки класса Payment."""
+
+    def test_apply_payment(self, invoice: Invoice) -> None:
+        foreign = Payment(invoice, Money(50000, "USD"), "2026-02-01")
+        with pytest.raises(InvalidOrderError):
+            foreign.apply()
+        assert not invoice.is_paid
+
+        payment = Payment(invoice, Money(50000, "RUB"), "2026-02-01")
+        payment.apply()
+        assert invoice.is_paid
+        with pytest.raises(InvalidOrderError):
+            payment.apply()
 
     def test_creates(self, invoice: Invoice) -> None:
         """Платёж создаётся.

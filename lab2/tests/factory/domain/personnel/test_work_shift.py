@@ -69,6 +69,8 @@ class TestWorkShift:
             name="Дневная", start_hour=8, end_hour=16
         )
         assert shift.duration() == 8
+        assert WorkShift("Ночная", 22, 6).duration() == 8
+        assert WorkShift("Вечерняя", 18, 0).duration() == 6
 
     def test_is_night_shift(self) -> None:
         """is_night_shift определяет ночную."""
@@ -109,10 +111,3 @@ class TestWorkShift:
         )
         text: str = str(shift)
         assert "Дневная" in text
-
-    def test_parse(self) -> None:
-        """from_string разбирает смену."""
-        shift: WorkShift = WorkShift.from_string("Ночная, 22, 6")
-        assert shift.name == "Ночная"
-        assert shift.start_hour == 22
-        assert shift.end_hour == 6
