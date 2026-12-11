@@ -46,7 +46,7 @@ python -m pytest
 
 Всего **52 доменных класса**, **203 поля**, **78 ассоциаций** и
 **12 классов исключений**.
-В колонке «Поведения» перечислены **105 операций** модели. В этот список
+В колонке «Поведения» перечислены **107 операций** модели. В этот список
 входят расчёты, предметные проверки и операции, меняющие состояние.
 Геттеры, сеттеры, служебные методы и повторяющиеся правила исключены
 из списка поведений.
@@ -114,7 +114,7 @@ python -m pytest
 |---|---|---|---|---|---|
 | Customer | 5 | 2 | 2 | Address | — |
 | Order | 9 | 8 | 5 | Customer, Money, Part | `total_price`, `start`, `complete`, `ship`, `cancel`, `is_active`, `require_production_deadline` |
-| Contract | 6 | 3 | 2 | Customer, Money | — |
+| Contract | 6 | 3 | 2 | Customer, Money | `is_valid` |
 | Invoice | 8 | 3 | 3 | Customer, Money, Order | `mark_paid`, `cancel`, `is_overdue` |
 | Payment | 4 | 3 | 2 | Invoice, Money | `covers_invoice`, `apply` |
 | ProductionPlan | 4 | 5 | 2 | Order, Workshop | `planned_quantity`, `is_overloaded` |
@@ -124,7 +124,7 @@ python -m pytest
 | Класс | Поля | Методы | Свойства | Ассоциации (связанные классы) | Поведения |
 |---|---|---|---|---|---|
 | Warehouse | 6 | 6 | 3 | Address, Employee | `add_load`, `remove_load`, `fill_ratio` |
-| RawMaterialWarehouse | 2 | 6 | 0 | Material, MaterialBatch, Warehouse | `accept_material`, `find_batch`, `consume`, `materials_count`, `has_material`, `needs_heating` |
+| RawMaterialWarehouse | 2 | 7 | 1 | Material, MaterialBatch, Warehouse | `accept_material`, `find_batch`, `consume`, `replenish`, `materials_count`, `has_material`, `needs_heating` |
 | FinishedGoodsWarehouse | 2 | 4 | 0 | Material, Part, Warehouse | `accept_part`, `ship` |
 | StorageUnit | 4 | 4 | 2 | — | `load`, `unload`, `is_overloaded` |
 | Batch | 5 | 3 | 2 | MaterialBatch, Part | `add_material_batch`, `total_material_used` |

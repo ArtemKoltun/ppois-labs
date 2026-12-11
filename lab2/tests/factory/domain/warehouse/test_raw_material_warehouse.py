@@ -8,7 +8,10 @@ Module: tests.factory.domain.warehouse.test_raw_material_warehouse
 # Imports
 # ---------------------------------------------------------------------------
 
+import pytest
+
 from common.domain.address import Address
+from common.exceptions.material_exceptions import InsufficientMaterialError
 from factory.domain.materials.material import Material
 from factory.domain.materials.material_batch import MaterialBatch
 from factory.domain.materials.supplier import Supplier
@@ -95,6 +98,54 @@ class TestRawMaterialWarehouse:
         assert raw.current_load == 0.0
         assert raw.materials_count() == 0
         assert not raw.has_material(steel)
+
+    def test_batch_changes_outside_warehouse_do_not_change_stock(
+        self, address: Address, steel: Material, supplier: Supplier
+    ) -> None:
+        raw = _make_raw(address)
+        batch = MaterialBatch(steel, supplier, 10.0, "S-1")
+        raw.accept_material(batch)
+
+        batch.add(15.0)
+        snapshot = raw.find_batch("S-1")
+        snapshot.consume(5.0)
+
+        assert raw.find_batch("S-1").quantity == raw.current_load == 10.0
+        raw.consume("S-1", 3.0)
+        assert raw.find_batch("S-1").quantity == raw.current_load == 7.0
+        assert batch.quantity == 25.0
+        assert snapshot.quantity == 5.0
+
+    def test_replenishment_checks_combined_stock(
+        self, address: Address, steel: Material, supplier: Supplier
+    ) -> None:
+        raw = _make_raw(address)
+        raw.accept_material(MaterialBatch(steel, supplier, 2000.0, "S-1"))
+        raw.accept_material(MaterialBatch(steel, supplier, 1000.0, "S-2"))
+        raw.replenish("S-1", 2000.0)
+        assert raw.find_batch("S-1").quantity == 4000.0
+        assert raw.current_load == raw.capacity
+        assert raw.fill_ratio() == 1.0
+
+        with pytest.raises(ValueError, match="ёмкость"):
+            raw.replenish("S-1", 1.0)
+        with pytest.raises(InsufficientMaterialError):
+            raw.consume("S-2", 1001.0)
+        assert raw.find_batch("S-1").quantity == 4000.0
+        assert raw.find_batch("S-2").quantity == 1000.0
+        assert raw.current_load == raw.capacity
+
+    def test_generic_load_cannot_remove_tracked_raw_material(
+        self, address: Address, steel: Material, supplier: Supplier
+    ) -> None:
+        raw = _make_raw(address)
+        raw.accept_material(MaterialBatch(steel, supplier, 2000.0, "S-1"))
+        raw.add_load(1000.0)
+        assert raw.current_load == 3000.0
+        with pytest.raises(ValueError, match="ёмкость"):
+            raw.add_load(2001.0)
+        raw.remove_load(3000.0)
+        assert raw.current_load == raw.find_batch("S-1").quantity == 2000.0
 
     def test_needs_heating(self, address: Address) -> None:
         """needs_heating проверяет температуру.

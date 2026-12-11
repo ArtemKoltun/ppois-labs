@@ -123,10 +123,13 @@ class Warehouse:
         """
         if not isfinite(amount) or amount <= 0:
             raise ValueError("масса груза должна быть конечной и положительной")
-        load = self._current_load + amount
+        current = self.current_load
+        self._require_capacity(current + amount)
+        self._current_load += max(0.0, min(amount, self._capacity - current))
+
+    def _require_capacity(self, load: float) -> None:
         if load > self._capacity and not isclose(load, self._capacity, rel_tol=1e-12):
             raise ValueError("превышена ёмкость склада")
-        self._current_load = min(self._capacity, load)
 
     def remove_load(self, amount: float) -> None:
         """Убрать груз со склада.
@@ -147,7 +150,7 @@ class Warehouse:
         Returns:
             Число от 0 до 1.
         """
-        return self._current_load / self._capacity
+        return min(1.0, self.current_load / self._capacity)
 
     def is_full(self) -> bool:
         """Проверить, полон ли склад.

@@ -8,6 +8,10 @@ Module: tests.factory.domain.orders.test_contract
 # Imports
 # ---------------------------------------------------------------------------
 
+from datetime import date
+
+import pytest
+
 from common.domain.money import Money
 from factory.domain.orders.contract import Contract
 from factory.domain.orders.customer import Customer
@@ -60,7 +64,7 @@ class TestContract:
         contract: Contract = _make_contract(customer)
         contract.sign()
         assert contract.is_signed
-        assert contract.is_valid()
+        assert contract.is_valid("2026-06-01")
 
     def test_terminate(self, customer: Customer) -> None:
         """terminate расторгает.
@@ -71,7 +75,27 @@ class TestContract:
         contract: Contract = _make_contract(customer)
         contract.sign()
         contract.terminate()
-        assert not contract.is_valid()
+        assert not contract.is_valid("2026-06-01")
+
+    def test_contract_validity_has_inclusive_dates(self, customer: Customer) -> None:
+        contract = _make_contract(customer)
+        assert not contract.is_valid("2026-06-01")
+        contract.sign()
+
+        assert not contract.is_valid("2026-01-09")
+        assert contract.is_valid("2026-01-10")
+        assert contract.is_valid("2026-12-31")
+        assert not contract.is_valid("2027-01-01")
+
+    def test_checks_today_by_default(self, customer: Customer) -> None:
+        today = date.today().isoformat()
+        contract = Contract("C-TODAY", customer, today, today, Money(100))
+        contract.sign()
+        assert contract.is_valid()
+
+    def test_rejects_reversed_period(self, customer: Customer) -> None:
+        with pytest.raises(ValueError, match="до подписания"):
+            Contract("C-INVALID", customer, "2026-01-10", "2026-01-09", Money(100))
 
     def test_equality(self, customer: Customer) -> None:
         """Равные по номеру.
