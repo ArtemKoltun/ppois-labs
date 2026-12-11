@@ -95,6 +95,15 @@ class TestMaterialBatch:
         with pytest.raises(InsufficientMaterialError):
             batch.consume(50.0)
 
+    @pytest.mark.parametrize("amount", [-5, float("nan")])
+    def test_invalid_consumption_leaves_quantity(
+        self, steel: Material, supplier: Supplier, amount: float
+    ) -> None:
+        batch = _make_batch(steel, supplier, quantity=10)
+        with pytest.raises(ValueError):
+            batch.consume(amount)
+        assert batch.quantity == 10
+
     def test_add(
         self,
         steel: Material,

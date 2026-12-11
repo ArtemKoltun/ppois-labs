@@ -54,9 +54,7 @@ jobs:
 
   build:
     needs: [setup, test]
-    if: |
-      github.ref == 'refs/heads/main' &&
-      needs.setup.outputs.labs != '[]'
+    if: needs.setup.outputs.labs != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -72,6 +70,16 @@ jobs:
       - name: Build wheel
         working-directory: ${{ matrix.lab }}
         run: python -m build
+      - name: Check installed lab2 CLI
+        if: matrix.lab == 'lab2'
+        working-directory: ${{ matrix.lab }}
+        env:
+          LAB2_WHEEL_ENV: ${{ runner.temp }}/lab2-wheel
+        run: |
+          python -m venv "$LAB2_WHEEL_ENV"
+          "$LAB2_WHEEL_ENV/bin/python" -m pip install --no-index dist/*.whl
+          cd "$LAB2_WHEEL_ENV"
+          printf '0\n' | bin/ppois-lab2
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:

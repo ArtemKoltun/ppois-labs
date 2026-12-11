@@ -10,6 +10,8 @@ Module: factory.domain.materials.material_batch
 
 from __future__ import annotations
 
+from math import isclose, isfinite
+
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
 from common.exceptions.material_exceptions import (
@@ -47,6 +49,10 @@ class MaterialBatch(Readable, Writable):
             quantity: Количество.
             batch_number: Номер партии.
         """
+        if not isfinite(quantity) or quantity < 0:
+            raise ValueError("Масса партии должна быть конечной и неотрицательной.")
+        if not batch_number:
+            raise ValueError("Номер партии материала не может быть пустым.")
         self._material: Material = material
         self._supplier: Supplier = supplier
         self._quantity: float = quantity
@@ -71,6 +77,10 @@ class MaterialBatch(Readable, Writable):
             quantity=float(parts[2]),
             batch_number=parts[3],
         )
+
+    @property
+    def number(self) -> str:
+        return self._batch_number
 
     @property
     def material(self) -> Material:
@@ -100,33 +110,26 @@ class MaterialBatch(Readable, Writable):
         return self._supplier
 
     def consume(self, amount: float) -> None:
-        """Израсходовать часть партии.
+        """Списать материал из партии."""
+        self.require_quantity(amount)
+        self._quantity = max(0.0, self._quantity - amount)
 
-        Args:
-            amount: Количество для списания.
-
-        Returns:
-            Ничего не возвращает.
-
-        Raises:
-            InsufficientMaterialError: Если не хватает материала.
-        """
-        if amount > self._quantity:
+    def require_quantity(self, amount: float) -> None:
+        """Проверить, можно ли списать указанную массу."""
+        if not isfinite(amount) or amount <= 0:
+            raise ValueError("Масса для списания должна быть конечной и положительной.")
+        if amount > self._quantity and not isclose(
+            amount, self._quantity, rel_tol=1e-12
+        ):
             raise InsufficientMaterialError(
                 f"недостаточно материала: нужно {amount}, "
                 f"есть {self._quantity}"
             )
-        self._quantity -= amount
 
     def add(self, amount: float) -> None:
-        """Добавить материал в партию.
-
-        Args:
-            amount: Количество.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Пополнить партию материала."""
+        if amount <= 0 or not isfinite(self._quantity + amount):
+            raise ValueError("Масса пополнения должна быть положительной и конечной.")
         self._quantity += amount
 
     def is_empty(self) -> bool:

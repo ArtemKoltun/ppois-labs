@@ -10,8 +10,13 @@ Module: factory.domain.management.department
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
+
+if TYPE_CHECKING:
+    from factory.domain.personnel.employee import Employee
 
 # ---------------------------------------------------------------------------
 # Classes
@@ -23,7 +28,7 @@ class Department(Readable, Writable):
     Attributes:
         _name: Наименование отдела.
         _head_name: Имя руководителя.
-        _employee_count: Число сотрудников.
+        _employees: Сотрудники отдела.
     """
 
     def __init__(
@@ -44,7 +49,7 @@ class Department(Readable, Writable):
             raise ValueError("имя отдела не может быть пустым")
         self._name: str = name
         self._head_name: str = head_name
-        self._employee_count: int = 0
+        self._employees: list[Employee] = []
 
     @classmethod
     def _parse(cls, text: str) -> Department:
@@ -68,21 +73,19 @@ class Department(Readable, Writable):
         """
         return self._name
 
-    def add_employee(self) -> None:
-        """Увеличить счётчик сотрудников.
+    @property
+    def employees(self) -> tuple[Employee, ...]:
+        return tuple(self._employees)
 
-        Returns:
-            Ничего не возвращает.
-        """
-        self._employee_count += 1
+    def add_employee(self, employee: Employee) -> None:
+        """Зарегистрировать сотрудника в его отделе."""
+        if employee.department is not self:
+            raise ValueError("Сотрудник назначен в другой отдел.")
+        self._employees.append(employee)
 
-    def remove_employee(self) -> None:
-        """Уменьшить счётчик сотрудников.
-
-        Returns:
-            Ничего не возвращает.
-        """
-        self._employee_count = max(0, self._employee_count - 1)
+    def remove_employee(self, employee: Employee) -> None:
+        """Удалить сотрудника из списка отдела."""
+        self._employees.remove(employee)
 
     def has_head(self) -> bool:
         """Проверить, есть ли руководитель.

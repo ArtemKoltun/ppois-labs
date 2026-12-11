@@ -13,6 +13,7 @@ from __future__ import annotations
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
 from common.enums.order_status import OrderStatus
+from common.exceptions.order_exceptions import InvalidOrderError
 from factory.domain.parts.part import Part
 from factory.domain.workshops.production_process import ProductionProcess
 
@@ -112,27 +113,21 @@ class ProductionOrder(Readable, Writable):
         return self._quantity
 
     def start(self) -> None:
-        """Запустить заказ в производство.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Запустить новый производственный заказ."""
+        if self._status is not OrderStatus.NEW:
+            raise InvalidOrderError(f"Заказ {self._number} уже запущен или закрыт.")
         self._status = OrderStatus.IN_PROGRESS
 
     def complete(self) -> None:
-        """Завершить заказ.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Завершить запущенный производственный заказ."""
+        if self._status is not OrderStatus.IN_PROGRESS:
+            raise InvalidOrderError(f"Заказ {self._number} не в производстве.")
         self._status = OrderStatus.COMPLETED
 
     def cancel(self) -> None:
-        """Отменить заказ.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Отменить заказ до завершения производства."""
+        if not self.is_active():
+            raise InvalidOrderError(f"Заказ {self._number} уже закрыт.")
         self._status = OrderStatus.CANCELLED
 
     def is_active(self) -> bool:

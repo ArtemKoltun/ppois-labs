@@ -10,6 +10,8 @@ Module: common.domain.money
 
 from __future__ import annotations
 
+from math import isfinite
+
 from common.constants import DEFAULT_CURRENCY
 
 # ---------------------------------------------------------------------------
@@ -42,8 +44,8 @@ class Money:
         Raises:
             ValueError: Если сумма отрицательная или валюта пуста.
         """
-        if amount < 0:
-            raise ValueError("сумма не может быть отрицательной")
+        if not isfinite(amount) or amount < 0:
+            raise ValueError("сумма должна быть конечной и неотрицательной")
         if not currency:
             raise ValueError("валюта не может быть пустой")
         self._amount: float = amount

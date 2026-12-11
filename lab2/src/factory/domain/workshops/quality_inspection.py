@@ -86,6 +86,10 @@ class QualityInspection(Readable, Writable):
         )
 
     @property
+    def part(self) -> Part:
+        return self._part
+
+    @property
     def batch_size(self) -> int:
         """Размер партии.
 
@@ -104,15 +108,10 @@ class QualityInspection(Readable, Writable):
         return self._passed_count
 
     def record_pass(self, count: int) -> None:
-        """Записать число годных деталей.
-
-        Args:
-            count: Число годных.
-
-        Returns:
-            Ничего не возвращает.
-        """
-        self._passed_count = min(count, self._batch_size)
+        """Записать число годных деталей в проверенной партии."""
+        if not 0 <= count <= self._batch_size:
+            raise ValueError(f"Число годных должно быть от 0 до {self._batch_size}.")
+        self._passed_count = count
 
     def pass_rate(self) -> float:
         """Рассчитать долю годных деталей.

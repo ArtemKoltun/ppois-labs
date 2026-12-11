@@ -82,7 +82,8 @@ class TestMaterialType:
 
     def test_distinct(self) -> None:
         """Элементы попарно различны."""
-        assert len(set(MaterialType)) == 3
+        assert MaterialType.COPPER.value == "copper"
+        assert str(MaterialType.COPPER) == "медь"
 
 
 class TestEquipmentStatus:

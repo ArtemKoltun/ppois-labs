@@ -111,3 +111,12 @@ class TestFinishedGoodsWarehouse:
         )
         assert with_dock.can_ship()
         assert not without.can_ship()
+
+    def test_ship_without_dock_keeps_stock(
+        self, address: Address, piston_part: Part
+    ) -> None:
+        warehouse = _make_finished(address, dock=False)
+        warehouse.accept_part(piston_part)
+        assert not warehouse.ship(piston_part)
+        assert warehouse.parts_count() == 1
+        assert warehouse.current_load == piston_part.weight

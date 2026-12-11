@@ -11,6 +11,7 @@ Module: tests.factory.domain.management.test_department
 import pytest
 
 from factory.domain.management.department import Department
+from factory.domain.personnel.employee import Employee
 
 # ---------------------------------------------------------------------------
 # Tests
@@ -32,34 +33,20 @@ class TestDepartment:
         with pytest.raises(ValueError):
             Department(name="")
 
-    def test_add_employee(self, department: Department) -> None:
-        """add_employee увеличивает счётчик.
+    def test_add_employee(self, department: Department, employee: Employee) -> None:
+        department.add_employee(employee)
+        assert department.employees == (employee,)
 
-        Args:
-            department: Фикстура отдела.
-        """
-        department.add_employee()
-        assert department._employee_count == 1
+    def test_remove_employee(self, department: Department, employee: Employee) -> None:
+        department.add_employee(employee)
+        department.remove_employee(employee)
+        assert not department.employees
 
-    def test_remove_employee(self, department: Department) -> None:
-        """remove_employee уменьшает.
-
-        Args:
-            department: Фикстура отдела.
-        """
-        department.add_employee()
-        department.add_employee()
-        department.remove_employee()
-        assert department._employee_count == 1
-
-    def test_remove_below_zero(self, department: Department) -> None:
-        """Не уходит в минус.
-
-        Args:
-            department: Фикстура отдела.
-        """
-        department.remove_employee()
-        assert department._employee_count == 0
+    def test_employee_from_another_department(self, employee: Employee) -> None:
+        department = Department("Другой отдел")
+        with pytest.raises(ValueError):
+            department.add_employee(employee)
+        assert not department.employees
 
     def test_has_head(self) -> None:
         """has_head проверяет руководителя."""

@@ -13,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
+from common.exceptions.base import FactoryError
 from common.ui.prompts import ask_int
 
 # ---------------------------------------------------------------------------
@@ -81,7 +82,10 @@ class Menu:
             )
             if choice == _BACK_CHOICE:
                 return
-            self._items[choice - 1].action()
+            try:
+                self._items[choice - 1].action()
+            except (FactoryError, ValueError, OverflowError) as error:
+                print(f"Ошибка: {error}")
 
     def _print(self) -> None:
         """Напечатать заголовок и список пунктов.

@@ -77,15 +77,13 @@ class TestQualityInspection:
         ins.record_pass(97)
         assert ins.passed_count == 97
 
-    def test_record_pass_capped(self, piston_part: Part) -> None:
-        """record_pass не превышает размер партии.
-
-        Args:
-            piston_part: Фикстура детали.
-        """
-        ins: QualityInspection = _make_inspection(piston_part, batch=10)
-        ins.record_pass(20)
-        assert ins.passed_count == 10
+    @pytest.mark.parametrize("count", [-1, 11])
+    def test_record_pass_outside_batch(self, piston_part: Part, count: int) -> None:
+        ins = _make_inspection(piston_part, batch=10)
+        ins.record_pass(5)
+        with pytest.raises(ValueError):
+            ins.record_pass(count)
+        assert ins.passed_count == 5
 
     def test_pass_rate(self, piston_part: Part) -> None:
         """pass_rate считает долю.

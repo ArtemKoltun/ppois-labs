@@ -23,11 +23,13 @@ class MaterialType(Enum):
         STEEL: Сталь.
         ALUMINUM: Алюминий.
         PLASTIC: Пластик.
+        COPPER: Медь.
     """
 
     STEEL = "steel"
     ALUMINUM = "aluminum"
     PLASTIC = "plastic"
+    COPPER = "copper"
 
     def __str__(self) -> str:
         """Вернуть человекочитаемое название.
@@ -39,5 +41,6 @@ class MaterialType(Enum):
             MaterialType.STEEL: "сталь",
             MaterialType.ALUMINUM: "алюминий",
             MaterialType.PLASTIC: "пластик",
+            MaterialType.COPPER: "медь",
         }
         return names[self]

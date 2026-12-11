@@ -129,6 +129,10 @@ class Order(Readable, Writable):
         return self._quantity
 
     @property
+    def part(self) -> Part:
+        return self._part
+
+    @property
     def status(self) -> OrderStatus:
         """Статус заказа.
 
@@ -146,36 +150,32 @@ class Order(Readable, Writable):
         return self._price.multiply(float(self._quantity))
 
     def start(self) -> None:
-        """Запустить заказ в производство.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Запустить новый заказ в производство."""
+        self.require_status(OrderStatus.NEW)
         self._status = OrderStatus.IN_PROGRESS
 
     def complete(self) -> None:
-        """Завершить заказ.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Завершить заказ, запущенный в производство."""
+        self.require_status(OrderStatus.IN_PROGRESS)
         self._status = OrderStatus.COMPLETED
 
     def ship(self) -> None:
-        """Отгрузить заказ.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Отгрузить завершённый заказ."""
+        self.require_status(OrderStatus.COMPLETED)
         self._status = OrderStatus.SHIPPED
 
     def cancel(self) -> None:
-        """Отменить заказ.
-
-        Returns:
-            Ничего не возвращает.
-        """
+        """Отменить заказ до завершения производства."""
+        if not self.is_active():
+            raise InvalidOrderError(f"Заказ {self._number} уже закрыт.")
         self._status = OrderStatus.CANCELLED
+
+    def require_status(self, expected: OrderStatus) -> None:
+        if self._status is not expected:
+            raise InvalidOrderError(
+                f"Заказ {self._number}: статус «{self._status}», "
+                f"ожидается «{expected}»."
+            )
 
     def is_active(self) -> bool:
         """Проверить, активен ли заказ.

@@ -10,6 +10,8 @@ Module: factory.domain.warehouse.warehouse
 
 from __future__ import annotations
 
+from math import isclose, isfinite
+
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
 from common.domain.address import Address
@@ -52,7 +54,7 @@ class Warehouse(Readable, Writable):
         """
         if not name:
             raise ValueError("имя склада не может быть пустым")
-        if area <= 0 or capacity <= 0:
+        if not (isfinite(area) and isfinite(capacity)) or min(area, capacity) <= 0:
             raise ValueError(
                 "площадь и ёмкость должны быть положительными"
             )
@@ -146,9 +148,12 @@ class Warehouse(Readable, Writable):
         Raises:
             ValueError: Если превышена ёмкость.
         """
-        if self._current_load + amount > self._capacity:
+        if not isfinite(amount) or amount <= 0:
+            raise ValueError("масса груза должна быть конечной и положительной")
+        load = self._current_load + amount
+        if load > self._capacity and not isclose(load, self._capacity, rel_tol=1e-12):
             raise ValueError("превышена ёмкость склада")
-        self._current_load += amount
+        self._current_load = min(self._capacity, load)
 
     def remove_load(self, amount: float) -> None:
         """Убрать груз со склада.
@@ -159,6 +164,8 @@ class Warehouse(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
+        if not isfinite(amount) or amount <= 0:
+            raise ValueError("масса груза должна быть конечной и положительной")
         self._current_load = max(0.0, self._current_load - amount)
 
     def fill_ratio(self) -> float:

@@ -105,6 +105,7 @@ class TestProductionOrder:
             process=_make_process(piston_part),
             deadline="2026-03-01",
         )
+        order.start()
         order.complete()
         assert order.status is OrderStatus.COMPLETED
 

@@ -10,6 +10,8 @@ Module: factory.domain.parts.part
 
 from __future__ import annotations
 
+from math import isfinite
+
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
 from common.enums.part_type import PartType
@@ -54,8 +56,8 @@ class Part(Readable, Writable):
         """
         if not name:
             raise InvalidPartError("имя детали не может быть пустым")
-        if weight <= 0:
-            raise InvalidPartError("вес должен быть положительным")
+        if not isfinite(weight) or weight <= 0:
+            raise InvalidPartError("вес должен быть конечным и положительным")
         self._name: str = name
         self._type: PartType = part_type
         self._weight: float = weight
@@ -106,6 +108,10 @@ class Part(Readable, Writable):
             Килограммы.
         """
         return self._weight
+
+    @property
+    def material(self) -> Material:
+        return self._material
 
     def calculate_cost(self) -> float:
         """Рассчитать стоимость детали по материалу.

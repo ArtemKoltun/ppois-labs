@@ -10,6 +10,8 @@ Module: tests.factory.domain.warehouse.test_raw_material_warehouse
 
 from common.domain.address import Address
 from factory.domain.materials.material import Material
+from factory.domain.materials.material_batch import MaterialBatch
+from factory.domain.materials.supplier import Supplier
 from factory.domain.warehouse.raw_material_warehouse import (
     RawMaterialWarehouse,
 )
@@ -76,6 +78,7 @@ class TestRawMaterialWarehouse:
         self,
         address: Address,
         steel: Material,
+        supplier: Supplier,
     ) -> None:
         """accept_material добавляет.
 
@@ -84,9 +87,14 @@ class TestRawMaterialWarehouse:
             steel: Фикстура материала.
         """
         raw: RawMaterialWarehouse = _make_raw(address)
-        raw.accept_material(steel)
+        raw.accept_material(MaterialBatch(steel, supplier, 10.0, "S-1"))
         assert raw.materials_count() == 1
         assert raw.has_material(steel)
+        assert raw.current_load == 10.0
+        raw.consume("S-1", 10.0)
+        assert raw.current_load == 0.0
+        assert raw.materials_count() == 0
+        assert not raw.has_material(steel)
 
     def test_needs_heating(self, address: Address) -> None:
         """needs_heating проверяет температуру.

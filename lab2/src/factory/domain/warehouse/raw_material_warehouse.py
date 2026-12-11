@@ -11,6 +11,7 @@ Module: factory.domain.warehouse.raw_material_warehouse
 from __future__ import annotations
 
 from factory.domain.materials.material import Material
+from factory.domain.materials.material_batch import MaterialBatch
 from factory.domain.warehouse.warehouse import Warehouse
 
 # ---------------------------------------------------------------------------
@@ -21,7 +22,7 @@ class RawMaterialWarehouse(Warehouse):
     """Склад сырья и материалов.
 
     Attributes:
-        _materials: Список хранимых материалов.
+        _batches: Партии сырья по номеру.
         _min_temperature: Минимальная температура хранения.
     """
 
@@ -42,19 +43,25 @@ class RawMaterialWarehouse(Warehouse):
             area=warehouse._area,
             capacity=warehouse._capacity,
         )
-        self._materials: list[Material] = []
+        self._batches: dict[str, MaterialBatch] = {}
         self._min_temperature: float = min_temperature
 
-    def accept_material(self, material: Material) -> None:
-        """Принять материал на склад.
+    def accept_material(self, batch: MaterialBatch) -> None:
+        """Принять партию и учесть её массу в загрузке склада."""
+        if batch.number in self._batches:
+            raise ValueError(f"Партия {batch.number} уже принята.")
+        self.add_load(batch.quantity)
+        self._batches[batch.number] = batch
 
-        Args:
-            material: Материал.
+    def find_batch(self, number: str) -> MaterialBatch:
+        if number not in self._batches:
+            raise ValueError(f"Партия {number} не найдена.")
+        return self._batches[number]
 
-        Returns:
-            Ничего не возвращает.
-        """
-        self._materials.append(material)
+    def consume(self, number: str, amount: float) -> None:
+        """Списать сырьё из указанной партии и пересчитать загрузку."""
+        self.find_batch(number).consume(amount)
+        self.remove_load(amount)
 
     def materials_count(self) -> int:
         """Вернуть число видов материалов.
@@ -62,7 +69,9 @@ class RawMaterialWarehouse(Warehouse):
         Returns:
             Целое число.
         """
-        return len(self._materials)
+        return len({
+            batch.material for batch in self._batches.values() if not batch.is_empty()
+        })
 
     def has_material(self, material: Material) -> bool:
         """Проверить наличие материала.
@@ -73,7 +82,10 @@ class RawMaterialWarehouse(Warehouse):
         Returns:
             ``True``, если есть.
         """
-        return material in self._materials
+        return any(
+            batch.material == material and not batch.is_empty()
+            for batch in self._batches.values()
+        )
 
     def needs_heating(self) -> bool:
         """Проверить, нужно ли отопление.

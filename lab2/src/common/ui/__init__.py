@@ -9,7 +9,7 @@ Module: common.ui
 # ---------------------------------------------------------------------------
 
 from common.ui.menu import Menu, MenuItem
-from common.ui.prompts import ask_float, ask_int, ask_str, confirm
+from common.ui.prompts import ask_float, ask_int, ask_str
 
 # ---------------------------------------------------------------------------
 # Public API
@@ -21,5 +21,4 @@ __all__ = [
     "ask_float",
     "ask_int",
     "ask_str",
-    "confirm",
 ]

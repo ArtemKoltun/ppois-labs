@@ -9,13 +9,15 @@ description = "Лабораторная работа №2: завод по из�
 requires-python = ">=3.12"
 dependencies = []
 
+[project.scripts]
+ppois-lab2 = "factory.ui.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",
     "ruff>=0.6",
     "mypy>=1.11",
-    "sphinx>=7.0",
 ]
 
 [tool.setuptools]
@@ -27,17 +29,15 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-addopts = "--cov=src --cov-report=term-missing --cov-fail-under=90"
+addopts = "--cov --cov-report=term-missing"
 
 [tool.coverage.run]
 branch = true
-source = ["src"]
+source = ["src", "main"]
 
 [tool.coverage.report]
-omit = [
-    "src/common/ui/*",
-    "src/factory/ui/*",
-]
+fail_under = 90.01
+precision = 2
 exclude_lines = [
     "pragma: no cover",
     "if TYPE_CHECKING:",

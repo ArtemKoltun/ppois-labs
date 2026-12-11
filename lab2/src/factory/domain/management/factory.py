@@ -13,9 +13,15 @@ from __future__ import annotations
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
 from common.domain.address import Address
+from common.enums.order_status import OrderStatus
+from common.exceptions.material_exceptions import InvalidMaterialError
+from common.exceptions.order_exceptions import InvalidOrderError, OrderNotFoundError
 from factory.domain.management.department import Department
 from factory.domain.orders.order import Order
+from factory.domain.warehouse.finished_goods_warehouse import FinishedGoodsWarehouse
+from factory.domain.warehouse.raw_material_warehouse import RawMaterialWarehouse
 from factory.domain.warehouse.warehouse import Warehouse
+from factory.domain.workshops.quality_inspection import QualityInspection
 from factory.domain.workshops.workshop import Workshop
 
 # ---------------------------------------------------------------------------
@@ -137,7 +143,55 @@ class Factory(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
+        if order in self._orders:
+            raise InvalidOrderError(f"Заказ {order.number} уже принят.")
         self._orders.append(order)
+
+    def find_order(self, number: str) -> Order:
+        for order in self._orders:
+            if order.number == number:
+                return order
+        raise OrderNotFoundError(f"Заказ {number} не найден.")
+
+    def find_warehouse[WarehouseType: Warehouse](
+        self, warehouse_type: type[WarehouseType]
+    ) -> WarehouseType:
+        for warehouse in self._warehouses:
+            if isinstance(warehouse, warehouse_type):
+                return warehouse
+        raise ValueError("Склад нужного типа не зарегистрирован.")
+
+    def register_production(
+        self, order_number: str, batch_number: str, inspection: QualityInspection
+    ) -> None:
+        """Списать сырьё и оприходовать партию, принятую ОТК."""
+        order = self.find_order(order_number)
+        order.require_status(OrderStatus.NEW)
+        raw = self.find_warehouse(RawMaterialWarehouse)
+        finished = self.find_warehouse(FinishedGoodsWarehouse)
+        batch = raw.find_batch(batch_number)
+        if inspection.part is not order.part:
+            raise InvalidOrderError("ОТК проверил другую деталь.")
+        if batch.material != order.part.material:
+            raise InvalidMaterialError("Материал партии не подходит для заказа.")
+        inspection.raise_if_failed()
+        if inspection.passed_count < order.quantity:
+            raise InvalidOrderError("Годных деталей меньше, чем требуется по заказу.")
+        weight = order.part.weight * inspection.batch_size
+        batch.require_quantity(weight)
+        finished.accept_part(order.part, inspection.passed_count)
+        raw.consume(batch_number, weight)
+        order.start()
+        order.complete()
+
+    def ship_order(self, number: str) -> None:
+        """Отгрузить со склада детали по завершённому заказу."""
+        order = self.find_order(number)
+        order.require_status(OrderStatus.COMPLETED)
+        finished = self.find_warehouse(FinishedGoodsWarehouse)
+        if not finished.ship(order.part, order.quantity):
+            raise InvalidOrderError("Нет нужных деталей или площадки для отгрузки.")
+        order.ship()
 
     def workshops_count(self) -> int:
         """Вернуть число цехов.

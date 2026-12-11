@@ -4,24 +4,8 @@
 Module: common.ui.prompts
 """
 
-# ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
+from math import isfinite
 
-_YES_ANSWERS: frozenset[str] = frozenset(
-    {"y", "yes", "д", "да"}
-)
-"""Ответы, означающие согласие."""
-
-_NO_ANSWERS: frozenset[str] = frozenset(
-    {"n", "no", "н", "нет"}
-)
-"""Ответы, означающие отказ."""
-
-
-# ---------------------------------------------------------------------------
-# Public functions
-# ---------------------------------------------------------------------------
 
 def ask_str(prompt: str) -> str:
     """Запросить у пользователя строку.
@@ -35,29 +19,18 @@ def ask_str(prompt: str) -> str:
     return input(prompt).strip()
 
 
-def ask_int(prompt: str, minimum: int, maximum: int) -> int:
-    """Запросить у пользователя целое число в диапазоне.
-
-    Повторяет запрос, пока не будет введено корректное значение.
-
-    Args:
-        prompt: Текст приглашения.
-        minimum: Минимально допустимое значение.
-        maximum: Максимально допустимое значение.
-
-    Returns:
-        Введённое число.
-    """
+def ask_int(prompt: str, minimum: int, maximum: int | None = None) -> int:
+    """Запросить целое число в заданном диапазоне."""
+    bounds = f"от {minimum}" if maximum is None else f"от {minimum} до {maximum}"
     while True:
-        raw: str = input(prompt).strip()
-        value: int | None = _try_parse_int(raw)
-        if value is None:
-            print(f"Введите целое число от {minimum} до {maximum}.")
+        try:
+            value = int(ask_str(prompt))
+        except ValueError:
+            print(f"Введите целое число {bounds}.")
             continue
-        if not minimum <= value <= maximum:
-            print(f"Число должно быть от {minimum} до {maximum}.")
-            continue
-        return value
+        if value >= minimum and (maximum is None or value <= maximum):
+            return value
+        print(f"Число должно быть {bounds}.")
 
 
 def ask_float(prompt: str) -> float:
@@ -74,46 +47,10 @@ def ask_float(prompt: str) -> float:
     while True:
         raw: str = input(prompt).strip().replace(",", ".")
         try:
-            return float(raw)
+            value = float(raw)
         except ValueError:
-            print("Введите число.")
-
-
-def confirm(prompt: str) -> bool:
-    """Запросить подтверждение у пользователя.
-
-    Повторяет запрос, пока не будет введён один из вариантов
-    «да» или «нет».
-
-    Args:
-        prompt: Текст вопроса.
-
-    Returns:
-        ``True`` для согласия, ``False`` для отказа.
-    """
-    while True:
-        raw: str = input(f"{prompt} [y/n]: ").strip().lower()
-        if raw in _YES_ANSWERS:
-            return True
-        if raw in _NO_ANSWERS:
-            return False
-        print("Ответьте 'y' или 'n'.")
-
-
-# ---------------------------------------------------------------------------
-# Private functions
-# ---------------------------------------------------------------------------
-
-def _try_parse_int(text: str) -> int | None:
-    """Попробовать разобрать строку как целое число.
-
-    Args:
-        text: Проверяемая строка.
-
-    Returns:
-        Число или ``None``, если строка не является числом.
-    """
-    try:
-        return int(text)
-    except ValueError:
-        return None
+            pass
+        else:
+            if isfinite(value):
+                return value
+        print("Введите конечное число.")

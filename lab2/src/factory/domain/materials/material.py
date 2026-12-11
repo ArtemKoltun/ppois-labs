@@ -10,8 +10,11 @@ Module: factory.domain.materials.material
 
 from __future__ import annotations
 
+from math import isfinite
+
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
+from common.enums.material_type import MaterialType
 from common.exceptions.material_exceptions import (
     InvalidMaterialError,
 )
@@ -50,13 +53,15 @@ class Material(Readable, Writable):
         """
         if not name:
             raise InvalidMaterialError("имя не может быть пустым")
-        if density <= 0:
+        if material_type not in {kind.value for kind in MaterialType}:
+            raise InvalidMaterialError(f"неизвестный тип материала: {material_type}")
+        if not isfinite(density) or density <= 0:
             raise InvalidMaterialError(
-                "плотность должна быть положительной"
+                "плотность должна быть конечной и положительной"
             )
-        if cost_per_kg < 0:
+        if not isfinite(cost_per_kg) or cost_per_kg < 0:
             raise InvalidMaterialError(
-                "стоимость не может быть отрицательной"
+                "стоимость должна быть конечной и неотрицательной"
             )
         self._name: str = name
         self._material_type: str = material_type

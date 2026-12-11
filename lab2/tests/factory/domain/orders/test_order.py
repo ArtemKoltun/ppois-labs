@@ -102,6 +102,7 @@ class TestOrder:
         Args:
             order: Фикстура заказа.
         """
+        order.start()
         order.complete()
         assert order.status is OrderStatus.COMPLETED
 
@@ -111,6 +112,8 @@ class TestOrder:
         Args:
             order: Фикстура заказа.
         """
+        order.start()
+        order.complete()
         order.ship()
         assert order.status is OrderStatus.SHIPPED
 
@@ -121,6 +124,9 @@ class TestOrder:
             order: Фикстура заказа.
         """
         order.cancel()
+        assert order.status is OrderStatus.CANCELLED
+        with pytest.raises(InvalidOrderError):
+            order.start()
         assert order.status is OrderStatus.CANCELLED
 
     def test_is_active(self, order: Order) -> None:
