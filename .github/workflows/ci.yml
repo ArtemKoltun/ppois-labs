@@ -39,7 +39,6 @@ jobs:
 
   build:
     needs: test
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -54,12 +53,28 @@ jobs:
         run: pip install build
       - name: Build wheel
         working-directory: ${{ matrix.lab }}
-        run: python -m build
+        run: python -m build --wheel
+      - name: Run both machines from the installed wheel
+        working-directory: ${{ matrix.lab }}
+        shell: bash
+        run: |
+          wheel=$(realpath dist/*.whl)
+          wheel_env=$(mktemp -d "$RUNNER_TEMP/ppois-wheel.XXXXXX")
+          examples="$PWD/examples"
+          python -m venv "$wheel_env"
+          "$wheel_env/bin/python" -m pip install --no-index "$wheel"
+          cd "$wheel_env"
+          unset PYTHONPATH
+          "$wheel_env/bin/ppois-lab1" "$examples/turing_machine/unary_addition.json" |
+            grep -Fx 'Лента:   11111'
+          "$wheel_env/bin/ppois-lab1" "$examples/markov_algorithms/unary_addition.json" |
+            grep -Fx 'Слово:  11111'
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.lab }}-dist
-          path: ${{ matrix.lab }}/dist/*
+          path: ${{ matrix.lab }}/dist/*.whl
+          if-no-files-found: error
 
   release:
     needs: build
