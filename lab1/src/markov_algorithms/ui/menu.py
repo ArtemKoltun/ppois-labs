@@ -10,6 +10,8 @@ Module: markov_algorithms.ui.menu
 
 from __future__ import annotations
 
+import sys
+
 from common.ui.menu import Menu, MenuItem
 from common.ui.prompts import ask_str
 from markov_algorithms.domain.algorithm import MarkovAlgorithm
@@ -48,7 +50,7 @@ def build_menu(
         _step(algorithm)
 
     def action_run() -> None:
-        _run_to_halt(algorithm, log)
+        run_to_halt(algorithm, log)
 
     def action_add_rule() -> None:
         _add_rule(algorithm)
@@ -80,6 +82,32 @@ def build_menu(
     return Menu("Нормальные алгорифмы Маркова", items)
 
 
+def run_to_halt(algorithm: MarkovAlgorithm, log: bool) -> int:
+    """Выполнить алгорифм до остановки с опциональным логом.
+
+    Args:
+        algorithm: Алгорифм.
+        log: Печатать состояние после каждого шага.
+
+    Returns:
+        Код возврата процесса.
+    """
+    hook = (
+        (lambda a: _print_state(a, prefix="  "))
+        if log else None
+    )
+    exit_code = 0
+    try:
+        algorithm.run(on_step=hook)
+    except Exception as exc:  # noqa: BLE001
+        print(f"Ошибка выполнения: {exc}", file=sys.stderr)
+        exit_code = 1
+    else:
+        print("Алгорифм остановлен.")
+    _print_state(algorithm)
+    return exit_code
+
+
 # ---------------------------------------------------------------------------
 # Private functions
 # ---------------------------------------------------------------------------
@@ -96,31 +124,6 @@ def _step(algorithm: MarkovAlgorithm) -> None:
     moved: bool = algorithm.step()
     if not moved:
         print("Алгорифм остановлен.")
-    _print_state(algorithm)
-
-
-def _run_to_halt(
-    algorithm: MarkovAlgorithm,
-    log: bool,
-) -> None:
-    """Выполнить алгорифм до остановки с опциональным логом.
-
-    Args:
-        algorithm: Алгорифм.
-        log: Печатать состояние после каждого шага.
-
-    Returns:
-        Ничего не возвращает.
-    """
-    hook = (
-        (lambda a: _print_state(a, prefix="  "))
-        if log else None
-    )
-    try:
-        algorithm.run(on_step=hook)
-        print("Алгорифм остановлен.")
-    except Exception as exc:  # noqa: BLE001
-        print(f"Ошибка выполнения: {exc}")
     _print_state(algorithm)
 
 

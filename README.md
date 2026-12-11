@@ -29,3 +29,8 @@ pytest
 python main.py examples/turing_machine/unary_increment.json
 python main.py examples/markov_algorithms/unary_addition.json
 python main.py examples/turing_machine/unary_increment.json -log
+python main.py examples/turing_machine/unary_increment.json --interactive
+```
+
+По умолчанию программа из файла выполняется сразу. Флаг `-log` показывает
+состояние после каждого шага, а `--interactive` открывает меню.

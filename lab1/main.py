@@ -15,11 +15,12 @@ import json
 import sys
 from pathlib import Path
 
-from common.enums.menu_result import MenuResult
 from markov_algorithms.domain.algorithm import MarkovAlgorithm
 from markov_algorithms.ui.menu import build_menu as build_markov_menu
+from markov_algorithms.ui.menu import run_to_halt as run_markov
 from turing_machine.domain.machine import TuringMachine
 from turing_machine.ui.menu import build_menu as build_turing_menu
+from turing_machine.ui.menu import run_to_halt as run_turing
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -34,7 +35,7 @@ ENCODING: str = "utf-8"
 # ---------------------------------------------------------------------------
 
 def main(argv: list[str] | None = None) -> int:
-    """Запустить консольное меню для файла с описанием машины.
+    """Выполнить программу из файла или открыть интерактивное меню.
 
     Args:
         argv: Аргументы командной строки без имени программы.
@@ -50,11 +51,16 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     try:
         text: str = path.read_text(encoding=ENCODING)
-        kind: str = _detect_kind(text)
-    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        machine: TuringMachine | MarkovAlgorithm = (
+            TuringMachine.from_string(text)
+            if _detect_kind(text) == "turing"
+            else MarkovAlgorithm.from_string(text)
+        )
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"Ошибка чтения: {exc}", file=sys.stderr)
         return 1
-    return _run_menu(kind, text, log=args.log)
+
+    return _run_machine(machine, log=args.log, interactive=args.interactive)
 
 
 # ---------------------------------------------------------------------------
@@ -68,7 +74,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         argv: Аргументы без имени программы.
 
     Returns:
-        Пространство имён с полями ``path`` и ``log``.
+        Пространство имён с путём и флагами запуска.
     """
     parser = argparse.ArgumentParser(
         description=(
@@ -85,6 +91,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         "-log",
         action="store_true",
         help="печатать состояние после каждого шага",
+    )
+    parser.add_argument(
+        "--interactive",
+        action="store_true",
+        help="открыть меню для пошаговой работы и редактирования",
     )
     return parser.parse_args(argv)
 
@@ -112,27 +123,22 @@ def _detect_kind(text: str) -> str:
     )
 
 
-def _run_menu(kind: str, text: str, log: bool) -> int:
-    """Запустить меню нужной машины.
-
-    Args:
-        kind: Тип машины — ``"turing"`` или ``"markov"``.
-        text: Содержимое файла.
-        log: Печатать состояние после каждого шага.
-
-    Returns:
-        Код возврата процесса.
-    """
-    if kind == "turing":
-        machine: TuringMachine = TuringMachine.from_string(text)
+def _run_machine(
+    machine: TuringMachine | MarkovAlgorithm,
+    log: bool,
+    interactive: bool,
+) -> int:
+    """Запустить интерпретацию или меню выбранной машины."""
+    if isinstance(machine, TuringMachine):
+        if not interactive:
+            return run_turing(machine, log=log)
         menu = build_turing_menu(machine, log=log)
     else:
-        algorithm: MarkovAlgorithm = MarkovAlgorithm.from_string(text)
-        menu = build_markov_menu(algorithm, log=log)
-    while True:
-        result: MenuResult = menu.run()
-        if result is MenuResult.BACK:
-            return 0
+        if not interactive:
+            return run_markov(machine, log=log)
+        menu = build_markov_menu(machine, log=log)
+    menu.run()
+    return 0
 
 
 # ---------------------------------------------------------------------------

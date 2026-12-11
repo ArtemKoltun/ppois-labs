@@ -40,6 +40,7 @@ class MarkovAlgorithm(Readable, Writable):
         _initial_word: Снимок начального слова.
         _word: Текущее слово.
         _steps: Число успешно выполненных шагов.
+        _stopped_by_final_rule: Признак выполнения заключительной подстановки.
     """
 
     # -----------------------------------------------------------------------
@@ -64,6 +65,7 @@ class MarkovAlgorithm(Readable, Writable):
         self._initial_word: Word = initial_word
         self._word: Word = initial_word
         self._steps: int = 0
+        self._stopped_by_final_rule: bool = False
 
     @classmethod
     def _parse(cls, text: str) -> Self:
@@ -124,9 +126,13 @@ class MarkovAlgorithm(Readable, Writable):
         """Признак остановки алгорифма.
 
         Returns:
-            ``True``, если ни одно правило не применимо.
+            ``True``, если выполнена заключительная подстановка
+            или ни одно правило не применимо.
         """
-        return self._program.find(self._word.symbols) is None
+        return (
+            self._stopped_by_final_rule
+            or self._program.find(self._word.symbols) is None
+        )
 
     @property
     def alphabet(self) -> Alphabet:
@@ -147,6 +153,7 @@ class MarkovAlgorithm(Readable, Writable):
             Ничего не возвращает.
         """
         self._word = word
+        self._stopped_by_final_rule = False
 
     @property
     def status(self) -> MachineStatus:
@@ -176,6 +183,8 @@ class MarkovAlgorithm(Readable, Writable):
         Returns:
             ``True``, если нужно продолжить выполнение.
         """
+        if self._stopped_by_final_rule:
+            return False
         rule: Substitution | None = self._program.find(
             self._word.symbols
         )
@@ -183,7 +192,8 @@ class MarkovAlgorithm(Readable, Writable):
             return False
         self._word = self._word.replace_first(rule.left, rule.right)
         self._steps += 1
-        return not rule.is_final
+        self._stopped_by_final_rule = rule.is_final
+        return not self._stopped_by_final_rule
 
     def run(
         self,
@@ -211,7 +221,8 @@ class MarkovAlgorithm(Readable, Writable):
                 on_step(self)
             if not moved:
                 return
-        raise StepLimitExceededError(max_steps)
+        if not self.halted:
+            raise StepLimitExceededError(max_steps)
 
     def reset(self) -> None:
         """Вернуть алгорифм в начальное состояние.
@@ -221,6 +232,7 @@ class MarkovAlgorithm(Readable, Writable):
         """
         self._word = self._initial_word
         self._steps = 0
+        self._stopped_by_final_rule = False
 
     # -----------------------------------------------------------------------
     # Magic methods

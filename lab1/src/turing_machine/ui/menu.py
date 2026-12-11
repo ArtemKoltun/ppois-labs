@@ -10,6 +10,8 @@ Module: turing_machine.ui.menu
 
 from __future__ import annotations
 
+import sys
+
 from common.ui.menu import Menu, MenuItem
 from common.ui.prompts import ask_str
 from turing_machine.domain.direction import Direction
@@ -54,7 +56,7 @@ def build_menu(
         _print_state(machine)
 
     def action_run() -> None:
-        _run_to_halt(machine, log)
+        run_to_halt(machine, log)
 
     def action_add_rule() -> None:
         _add_rule(machine)
@@ -86,11 +88,7 @@ def build_menu(
     return Menu("Машина Тьюринга", items)
 
 
-# ---------------------------------------------------------------------------
-# Private functions
-# ---------------------------------------------------------------------------
-
-def _run_to_halt(machine: TuringMachine, log: bool) -> None:
+def run_to_halt(machine: TuringMachine, log: bool) -> int:
     """Выполнить машину до остановки с опциональным логом.
 
     Args:
@@ -98,18 +96,27 @@ def _run_to_halt(machine: TuringMachine, log: bool) -> None:
         log: Печатать состояние после каждого шага.
 
     Returns:
-        Ничего не возвращает.
+        Код возврата процесса.
     """
     hook = (
         (lambda m: _print_state(m, prefix="  "))
         if log else None
     )
+    exit_code = 0
     try:
         machine.run(on_step=hook)
-        print("Машина остановлена.")
     except Exception as exc:  # noqa: BLE001
-        print(f"Ошибка выполнения: {exc}")
+        print(f"Ошибка выполнения: {exc}", file=sys.stderr)
+        exit_code = 1
+    else:
+        print("Машина остановлена.")
     _print_state(machine)
+    return exit_code
+
+
+# ---------------------------------------------------------------------------
+# Private functions
+# ---------------------------------------------------------------------------
 
 
 def _print_state(

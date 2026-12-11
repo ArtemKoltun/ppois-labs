@@ -43,6 +43,14 @@ _LOOPING_JSON: str = """
 }
 """
 
+_FINAL_RULE_JSON: str = """
+{
+  "alphabet": ["a", "b"],
+  "initial_word": "a",
+  "rules": ["a ->. b", "b -> a"]
+}
+"""
+
 
 # ---------------------------------------------------------------------------
 # Tests
@@ -152,6 +160,35 @@ class TestMarkovAlgorithm:
         )
         with pytest.raises(StepLimitExceededError):
             algo.run(max_steps=50)
+
+    def test_run_halts_at_step_limit_when_rules_run_out(self) -> None:
+        algo = MarkovAlgorithm.from_string(_SORT_JSON)
+        words: list[str] = []
+        algo.run(max_steps=4, on_step=lambda machine: words.append(str(machine.word)))
+        assert algo.status is MachineStatus.HALTED
+        assert words == ["aababa", "aaabba", "aaabab", "aaaabb"]
+
+    def test_final_rule_keeps_algorithm_halted(self) -> None:
+        algo = MarkovAlgorithm.from_string(_FINAL_RULE_JSON)
+        assert algo.step() is False
+        assert algo.status is MachineStatus.HALTED
+        assert algo.step() is False
+        algo.run(max_steps=0)
+        assert str(algo.word) == "b"
+        assert algo.steps == 1
+
+    def test_final_rule_can_run_again_after_reset_or_word_change(self) -> None:
+        algo = MarkovAlgorithm.from_string(_FINAL_RULE_JSON)
+        algo.run(max_steps=1)
+        algo.reset()
+        assert algo.status is MachineStatus.NOT_STARTED
+        algo.run(max_steps=1)
+        algo.set_word(Word("a"))
+        assert not algo.halted
+        algo.run(max_steps=1)
+        assert algo.halted
+        assert str(algo.word) == "b"
+        assert algo.steps == 2
 
     def test_reset(self) -> None:
         """reset возвращает алгорифм в начальное состояние."""

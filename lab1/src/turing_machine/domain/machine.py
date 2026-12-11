@@ -270,7 +270,8 @@ class TuringMachine(Readable, Writable):
                 on_step(self)
             if not moved:
                 return
-        raise StepLimitExceededError(max_steps)
+        if not self.halted:
+            raise StepLimitExceededError(max_steps)
 
     def reset(self) -> None:
         """Вернуть машину в начальное состояние.

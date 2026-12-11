@@ -8,6 +8,8 @@ Module: tests.turing_machine.test_machine
 # Imports
 # ---------------------------------------------------------------------------
 
+from pathlib import Path
+
 import pytest
 
 from common.enums.machine_status import MachineStatus
@@ -121,6 +123,21 @@ class TestTuringMachine:
         machine: TuringMachine = TuringMachine.from_string(_LOOPING_JSON)
         with pytest.raises(StepLimitExceededError):
             machine.run(max_steps=50)
+
+    def test_run_reaches_final_state_at_step_limit(self, turing_examples: Path) -> None:
+        with (turing_examples / "unary_increment.json").open(encoding="utf-8") as file:
+            machine = TuringMachine.from_stream(file)
+        states: list[MachineStatus] = []
+        machine.run(max_steps=4, on_step=lambda current: states.append(current.status))
+        assert states == [MachineStatus.RUNNING] * 3 + [MachineStatus.HALTED]
+        assert str(machine.tape) == "1111"
+
+    def test_run_halts_at_step_limit_when_transition_is_missing(self) -> None:
+        machine = TuringMachine.from_string(_MACHINE_JSON)
+        machine.program.remove_rule(1)
+        machine.run(max_steps=3)
+        assert machine.status is MachineStatus.HALTED
+        assert machine.steps == 3
 
     def test_reset(self) -> None:
         """reset возвращает машину в начальное состояние."""
