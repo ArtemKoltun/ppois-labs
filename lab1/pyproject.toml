@@ -25,19 +25,17 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = [".", "src"]
 testpaths = ["tests"]
-addopts = "--cov=src --cov-report=term-missing --cov-fail-under=90"
+addopts = "--cov --cov-report=term-missing --cov-fail-under=90.01"
 
 [tool.coverage.run]
 branch = true
-source = ["src"]
+source = [".", "src"]
 
 [tool.coverage.report]
-omit = [
-    "src/turing_machine/ui/*",
-    "src/markov_algorithms/ui/*",
-]
+include = ["main.py", "src/*"]
+precision = 2
 exclude_lines = [
     "pragma: no cover",
     "if TYPE_CHECKING:",
