@@ -61,8 +61,13 @@ class Substitution(AbstractRule):
             is_final: ``True`` для заключительного правила.
 
         Raises:
+            TypeError: Если части правила не строки или признак остановки не bool.
             ValueError: Если обе части пусты одновременно.
         """
+        if not isinstance(left, str) or not isinstance(right, str):
+            raise TypeError("левая и правая части правила должны быть строками")
+        if not isinstance(is_final, bool):
+            raise TypeError("признак заключительного правила должен быть bool")
         if not left and not right:
             raise ValueError(
                 "обе части правила не могут быть пустыми"

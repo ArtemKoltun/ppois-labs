@@ -102,6 +102,12 @@ class Alphabet(Readable, Writable):
     # Public methods
     # -----------------------------------------------------------------------
 
+    def validate_symbols(self, symbols: Iterable[str]) -> None:
+        """Проверить, что все символы входят в алфавит."""
+        for symbol in symbols:
+            if symbol not in self:
+                raise ValueError(f"символ {symbol!r} отсутствует в алфавите")
+
     def add(self, symbol: str) -> None:
         """Добавить символ в алфавит.
 

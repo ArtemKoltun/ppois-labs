@@ -129,6 +129,8 @@ class Transition(AbstractRule):
         Raises:
             ValueError: Если строка пуста.
         """
+        if not isinstance(state, str):
+            raise TypeError(f"{name} должно быть строкой")
         if not state:
             raise ValueError(f"{name} не может быть пустым")
 
@@ -143,6 +145,8 @@ class Transition(AbstractRule):
         Raises:
             ValueError: Если длина ``symbol`` не равна 1.
         """
+        if not isinstance(symbol, str):
+            raise TypeError(f"{name} должен быть строкой")
         if len(symbol) != SYMBOL_LENGTH:
             raise ValueError(
                 f"{name} должен быть длиной {SYMBOL_LENGTH}"

@@ -11,10 +11,12 @@ Module: turing_machine.domain.program
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
+from copy import copy
 from typing import Self
 
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
+from common.domain.alphabet import Alphabet
 from turing_machine.domain.transition import Transition
 
 # ---------------------------------------------------------------------------
@@ -24,24 +26,31 @@ from turing_machine.domain.transition import Transition
 class Program(Readable, Writable):
     """Упорядоченный набор правил машины Тьюринга.
 
-    Порядок правил сохраняется в порядке добавления. Поиск правила
-    выполняется линейно по списку.
+    Порядок добавления сохраняется. На пару из состояния и читаемого
+    символа приходится не более одного перехода.
 
     Attributes:
-        _rules: Список правил программы.
+        _rules: Правила по паре из состояния и читаемого символа.
+        _alphabet: Алфавит машины, если программа ей принадлежит.
     """
 
     # -----------------------------------------------------------------------
     # Constructors
     # -----------------------------------------------------------------------
 
-    def __init__(self, rules: Iterable[Transition] = ()) -> None:
+    def __init__(
+        self, rules: Iterable[Transition] = (), *, alphabet: Alphabet | None = None
+    ) -> None:
         """Создать программу из набора правил.
 
         Args:
             rules: Итерируемый объект с правилами.
+            alphabet: Алфавит для проверки символов переходов.
         """
-        self._rules: list[Transition] = list(rules)
+        self._alphabet = alphabet
+        self._rules: dict[tuple[str, str], Transition] = {}
+        for rule in rules:
+            self.add_rule(rule)
 
     @classmethod
     def _parse(cls, text: str) -> Self:
@@ -75,7 +84,7 @@ class Program(Readable, Writable):
         Returns:
             Кортеж правил.
         """
-        return tuple(self._rules)
+        return tuple(self._rules.values())
 
     # -----------------------------------------------------------------------
     # Public methods
@@ -89,8 +98,18 @@ class Program(Readable, Writable):
 
         Returns:
             Ничего не возвращает.
+
+        Raises:
+            ValueError: Если символ вне алфавита или переход уже существует.
         """
-        self._rules.append(rule)
+        if self._alphabet is not None:
+            self._alphabet.validate_symbols((rule.read_symbol, rule.write_symbol))
+        key = (rule.current_state, rule.read_symbol)
+        if key in self._rules:
+            raise ValueError(
+                f"переход для состояния {key[0]!r} и символа {key[1]!r} уже есть"
+            )
+        self._rules[key] = rule
 
     def remove_rule(self, index: int) -> None:
         """Удалить правило по индексу.
@@ -104,10 +123,13 @@ class Program(Readable, Writable):
         Raises:
             IndexError: Если индекс вне диапазона.
         """
-        del self._rules[index]
+        if not 0 <= index < len(self):
+            raise IndexError(f"нет правила с номером {index}")
+        rule = self.rules[index]
+        del self._rules[rule.current_state, rule.read_symbol]
 
     def find(self, state: str, symbol: str) -> Transition | None:
-        """Найти первое правило, применимое к паре (состояние, символ).
+        """Найти правило для пары (состояние, символ).
 
         Args:
             state: Текущее состояние машины.
@@ -116,10 +138,7 @@ class Program(Readable, Writable):
         Returns:
             Найденное правило или ``None``, если ничего не подошло.
         """
-        for rule in self._rules:
-            if rule.matches(state, symbol):
-                return rule
-        return None
+        return self._rules.get((state, symbol))
 
     # -----------------------------------------------------------------------
     # Magic methods
@@ -131,7 +150,7 @@ class Program(Readable, Writable):
         Returns:
             Итератор по правилам.
         """
-        return iter(self._rules)
+        return iter(self._rules.values())
 
     def __len__(self) -> int:
         """Вернуть число правил в программе.
@@ -152,11 +171,11 @@ class Program(Readable, Writable):
         """
         if not isinstance(other, Program):
             return NotImplemented
-        return self._rules == other._rules
+        return self.rules == other.rules
 
     def __copy__(self) -> Self:
-        """Скопировать программу с отдельным списком правил."""
-        return type(self)(self._rules)
+        """Скопировать программу с отдельным набором правил."""
+        return type(self)(self, alphabet=copy(self._alphabet))
 
     def __str__(self) -> str:
         """Вернуть текстовое представление программы.
@@ -164,4 +183,4 @@ class Program(Readable, Writable):
         Returns:
             Строка с правилами, по одному на строку.
         """
-        return "\n".join(str(rule) for rule in self._rules)
+        return "\n".join(str(rule) for rule in self)

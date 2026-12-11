@@ -57,11 +57,24 @@ class TestProgram:
         assert len(program) == 1
         assert program.rules[0] == _rule("q1", "0")
 
-    def test_remove_bad_index_raises(self) -> None:
+    @pytest.mark.parametrize("index", [-1, 5])
+    def test_remove_bad_index_raises(self, index: int) -> None:
         """Неверный индекс — IndexError."""
         program: Program = Program([_rule("q0", "1")])
         with pytest.raises(IndexError):
-            program.remove_rule(5)
+            program.remove_rule(index)
+        assert program.rules == (_rule("q0", "1"),)
+
+    def test_duplicate_does_not_replace_transition(self) -> None:
+        original = _rule("q0", "1")
+        conflicting = Transition("q0", "1", "q_other", "_", Direction.STAY)
+        program = Program([original])
+        with pytest.raises(ValueError, match="уже есть"):
+            program.add_rule(conflicting)
+        assert program.rules == (original,)
+        program.remove_rule(0)
+        program.add_rule(conflicting)
+        assert program.find("q0", "1") == conflicting
 
     def test_find(self) -> None:
         """find находит правило по паре (состояние, символ)."""

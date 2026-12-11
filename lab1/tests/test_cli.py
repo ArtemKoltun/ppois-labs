@@ -80,6 +80,119 @@ def test_invalid_machine_description(
 
 
 @pytest.mark.parametrize(
+    ("example", "changes", "message"),
+    [
+        (
+            "turing_machine/unary_increment.json",
+            {"transitions": [42]},
+            "transitions[0]",
+        ),
+        ("markov_algorithms/sort_ab.json", {"rules": [None]}, "rules[0]"),
+        ("markov_algorithms/sort_ab.json", {"rules": "ba -> ab"}, "ожидался список"),
+        (
+            "markov_algorithms/sort_ab.json",
+            {"rules": ['{"left": 1, "right": "a", "is_final": false}']},
+            "части правила должны быть строками",
+        ),
+        (
+            "turing_machine/unary_increment.json",
+            {"transitions": [json.dumps({
+                "current_state": "q0",
+                "read_symbol": "1",
+                "next_state": "q0",
+                "write_symbol": "1",
+                "direction": None,
+            })]},
+            "направление должно быть обозначено строкой",
+        ),
+        ("turing_machine/unary_increment.json", {"alphabet": ["1"]}, "символ '_'"),
+        ("turing_machine/unary_increment.json", {"initial_tape": "x"}, "символ 'x'"),
+        (
+            "turing_machine/unary_increment.json",
+            {
+                "current": {
+                    "tape": {"blank": "_", "cells": {"-1": "x"}},
+                    "head": -1,
+                    "state": "q0",
+                    "steps": 1,
+                },
+            },
+            "символ 'x'",
+        ),
+        (
+            "turing_machine/unary_increment.json",
+            {"transitions": ["q0 x q0 1 R"]},
+            "символ 'x'",
+        ),
+        (
+            "turing_machine/unary_increment.json",
+            {"transitions": ["q0 1 q0 x R"]},
+            "символ 'x'",
+        ),
+        (
+            "turing_machine/unary_increment.json",
+            {"transitions": ["q0 1 q0 1 R", "q0 1 q_accept _ S"]},
+            "уже есть",
+        ),
+        ("markov_algorithms/sort_ab.json", {"initial_word": "x"}, "символ 'x'"),
+        ("markov_algorithms/sort_ab.json", {"rules": ["x -> a"]}, "символ 'x'"),
+        ("markov_algorithms/sort_ab.json", {"rules": ["a -> x"]}, "символ 'x'"),
+        (
+            "markov_algorithms/sort_ab.json",
+            {"current": {"word": "x", "steps": 0, "stopped_by_final_rule": False}},
+            "символ 'x'",
+        ),
+    ],
+)
+def test_file_rejects_bad_rules_or_state(
+    examples_root: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    example: str,
+    changes: dict[str, object],
+    message: str,
+) -> None:
+    data = json.loads((examples_root / example).read_text(encoding="utf-8"))
+    data.update(changes)
+    path = tmp_path / "invalid.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert main([str(path)]) == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Ошибка чтения:" in captured.err
+    assert message in captured.err
+    assert "Traceback" not in captured.err
+
+
+@pytest.mark.parametrize(
+    "example",
+    ["turing_machine/unary_increment.json", "markov_algorithms/sort_ab.json"],
+)
+@pytest.mark.parametrize("commands", ["", "5\n"])
+def test_eof_closes_menu_without_traceback(
+    examples_root: Path, example: str, commands: str
+) -> None:
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(_LAB / "main.py"),
+            str(examples_root / example),
+            "--interactive",
+        ],
+        cwd=_LAB,
+        input=commands,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=5,
+        check=True,
+    )
+    assert "Ввод завершён." in result.stdout
+    assert "Правило добавлено." not in result.stdout
+    assert result.stderr == ""
+
+
+@pytest.mark.parametrize(
     "spec",
     [
         pytest.param(

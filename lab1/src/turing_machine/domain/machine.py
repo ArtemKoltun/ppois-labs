@@ -21,6 +21,7 @@ from common.constants import DEFAULT_BLANK, DEFAULT_HEAD_POSITION, DEFAULT_MAX_S
 from common.domain.alphabet import Alphabet
 from common.enums.machine_status import MachineStatus
 from common.exceptions import StepLimitExceededError
+from common.rule_lines import rule_lines
 from turing_machine.domain.head import Head
 from turing_machine.domain.program import Program
 from turing_machine.domain.transition import Transition
@@ -73,10 +74,11 @@ class TuringMachine(Readable, Writable):
             initial_state: Начальное состояние.
             final_states: Множество конечных состояний.
         """
+        tape.validate_alphabet(alphabet)
         self._alphabet: Alphabet = alphabet
         self._tape: UnboundedTape = tape
         self._head: Head = head
-        self._program: Program = program
+        self._program: Program = Program(program, alphabet=alphabet)
         self._initial_state: str = initial_state
         self._final_states: set[str] = set(final_states)
         self._initial_tape: UnboundedTape = copy(tape)
@@ -108,7 +110,9 @@ class TuringMachine(Readable, Writable):
         )
         if "current" in data:
             current = data["current"]
-            machine._tape = UnboundedTape.from_data(current["tape"])
+            tape = UnboundedTape.from_data(current["tape"])
+            tape.validate_alphabet(machine.alphabet)
+            machine._tape = tape
             machine._head.reset(current["head"])
             machine._state = current["state"]
             machine._steps = current["steps"]
@@ -142,9 +146,10 @@ class TuringMachine(Readable, Writable):
         Returns:
             Новая программа.
         """
-        rules: list[Transition] = [
-            Transition.from_string(line) for line in data["transitions"]
-        ]
+        rules = (
+            Transition.from_string(line)
+            for line in rule_lines(data["transitions"], "transitions")
+        )
         return Program(rules)
 
     # -----------------------------------------------------------------------
@@ -237,6 +242,11 @@ class TuringMachine(Readable, Writable):
     # Public methods
     # -----------------------------------------------------------------------
 
+    def write_cell(self, position: int, symbol: str) -> None:
+        """Записать на ленту символ из алфавита машины."""
+        self._alphabet.validate_symbols((symbol,))
+        self._tape.write(position, symbol)
+
     def step(self) -> bool:
         """Выполнить один шаг интерпретации.
 
@@ -250,7 +260,7 @@ class TuringMachine(Readable, Writable):
         rule: Transition | None = self._program.find(self._state, symbol)
         if rule is None:
             return False
-        self._tape.write(self._head.position, rule.write_symbol)
+        self.write_cell(self._head.position, rule.write_symbol)
         self._head.move(rule.direction)
         self._state = rule.next_state
         self._steps += 1

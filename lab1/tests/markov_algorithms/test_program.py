@@ -57,11 +57,13 @@ class TestProgram:
         assert len(program) == 1
         assert program.rules[0] == _rule("c", "d")
 
-    def test_remove_bad_index_raises(self) -> None:
+    @pytest.mark.parametrize("index", [-1, 5])
+    def test_remove_bad_index_raises(self, index: int) -> None:
         """Неверный индекс — IndexError."""
         program: Program = Program([_rule("a", "b")])
         with pytest.raises(IndexError):
-            program.remove_rule(5)
+            program.remove_rule(index)
+        assert program.rules == (_rule("a", "b"),)
 
     def test_find_returns_first_match(self) -> None:
         """find возвращает первое подходящее правило."""

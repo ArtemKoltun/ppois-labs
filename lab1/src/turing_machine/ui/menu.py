@@ -22,9 +22,6 @@ from turing_machine.domain.transition import Transition
 # Constants
 # ---------------------------------------------------------------------------
 
-_MAX_RULES_DISPLAYED: int = 20
-"""Максимум правил, отображаемых в списке."""
-
 _LOG_ENABLED: bool = True
 """Флаг включения пошагового лога при выполнении."""
 
@@ -152,11 +149,14 @@ def _print_rules(machine: TuringMachine) -> None:
     if not rules:
         print("Правил нет.")
         return
-    limit: int = min(len(rules), _MAX_RULES_DISPLAYED)
-    for index in range(limit):
-        print(f"  {index}: {rules[index]}")
-    if len(rules) > limit:
-        print(f"  ... ещё {len(rules) - limit}")
+    for index, rule in enumerate(rules):
+        print(f"  {index}: {rule}")
+
+
+def _ask_symbol(prompt: str) -> str:
+    """Прочитать символ, сохраняя одиночный пробел или табуляцию."""
+    value = ask_str(prompt, strip=False)
+    return value if len(value) == 1 else value.strip()
 
 
 def _add_rule(machine: TuringMachine) -> None:
@@ -169,9 +169,9 @@ def _add_rule(machine: TuringMachine) -> None:
         Ничего не возвращает.
     """
     current: str = ask_str("Текущее состояние: ")
-    read: str = ask_str("Читаемый символ: ")
+    read: str = _ask_symbol("Читаемый символ: ")
     next_state: str = ask_str("Следующее состояние: ")
-    write: str = ask_str("Записываемый символ: ")
+    write: str = _ask_symbol("Записываемый символ: ")
     direction_raw: str = ask_str("Направление [L/R/S]: ")
     try:
         rule: Transition = Transition(
@@ -181,10 +181,10 @@ def _add_rule(machine: TuringMachine) -> None:
             write_symbol=write,
             direction=Direction.from_char(direction_raw),
         )
+        machine.program.add_rule(rule)
     except ValueError as exc:
         print(f"Некорректное правило: {exc}")
         return
-    machine.program.add_rule(rule)
     print("Правило добавлено.")
 
 
@@ -222,10 +222,10 @@ def _write_cell(machine: TuringMachine) -> None:
         Ничего не возвращает.
     """
     position_raw: str = ask_str("Позиция: ")
-    symbol: str = ask_str("Символ: ")
+    symbol: str = _ask_symbol("Символ: ")
     try:
         position: int = int(position_raw)
-        machine.tape.write(position, symbol)
+        machine.write_cell(position, symbol)
     except ValueError as exc:
         print(f"Не удалось записать: {exc}")
         return

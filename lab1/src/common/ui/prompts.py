@@ -23,16 +23,18 @@ _NO_ANSWERS: frozenset[str] = frozenset(
 # Public functions
 # ---------------------------------------------------------------------------
 
-def ask_str(prompt: str) -> str:
+def ask_str(prompt: str, *, strip: bool = True) -> str:
     """Запросить у пользователя строку.
 
     Args:
         prompt: Текст приглашения.
+        strip: Удалять пробелы по краям ввода.
 
     Returns:
-        Введённая строка без крайних пробелов.
+        Введённая строка.
     """
-    return input(prompt).strip()
+    value = input(prompt)
+    return value.strip() if strip else value
 
 
 def ask_int(prompt: str, minimum: int, maximum: int) -> int:

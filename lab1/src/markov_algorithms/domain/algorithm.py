@@ -21,6 +21,7 @@ from common.constants import DEFAULT_MAX_STEPS
 from common.domain.alphabet import Alphabet
 from common.enums.machine_status import MachineStatus
 from common.exceptions import StepLimitExceededError
+from common.rule_lines import rule_lines
 from markov_algorithms.domain.program import Program
 from markov_algorithms.domain.substitution import Substitution
 from markov_algorithms.domain.word import Word
@@ -62,8 +63,9 @@ class MarkovAlgorithm(Readable, Writable):
             program: Программа подстановок.
             initial_word: Начальное слово.
         """
+        alphabet.validate_symbols(initial_word.symbols)
         self._alphabet: Alphabet = alphabet
-        self._program: Program = program
+        self._program: Program = Program(program, alphabet=alphabet)
         self._initial_word: Word = initial_word
         self._word: Word = initial_word
         self._steps: int = 0
@@ -86,13 +88,13 @@ class MarkovAlgorithm(Readable, Writable):
             alphabet=Alphabet(data["alphabet"]),
             program=Program([
                 Substitution.from_string(line)
-                for line in data["rules"]
+                for line in rule_lines(data["rules"], "rules")
             ]),
             initial_word=Word(data["initial_word"]),
         )
         if "current" in data:
             current = data["current"]
-            algorithm._word = Word(current["word"])
+            algorithm.set_word(Word(current["word"]))
             algorithm._steps = current["steps"]
             algorithm._stopped_by_final_rule = current["stopped_by_final_rule"]
         return algorithm
@@ -158,7 +160,11 @@ class MarkovAlgorithm(Readable, Writable):
 
         Returns:
             Ничего не возвращает.
+
+        Raises:
+            ValueError: Если слово содержит символ вне алфавита.
         """
+        self._alphabet.validate_symbols(word.symbols)
         self._word = word
         self._stopped_by_final_rule = False
 

@@ -11,10 +11,12 @@ Module: markov_algorithms.domain.program
 from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
+from copy import copy
 from typing import Self
 
 from common.abstract.readable import Readable
 from common.abstract.writable import Writable
+from common.domain.alphabet import Alphabet
 from markov_algorithms.domain.substitution import Substitution
 
 # ---------------------------------------------------------------------------
@@ -37,19 +39,26 @@ class Program(Readable, Writable):
 
     Attributes:
         _rules: Список правил программы.
+        _alphabet: Алфавит алгорифма, если программа ему принадлежит.
     """
 
     # -----------------------------------------------------------------------
     # Constructors
     # -----------------------------------------------------------------------
 
-    def __init__(self, rules: Iterable[Substitution] = ()) -> None:
+    def __init__(
+        self, rules: Iterable[Substitution] = (), *, alphabet: Alphabet | None = None
+    ) -> None:
         """Создать программу из набора правил.
 
         Args:
             rules: Итерируемый объект с правилами.
+            alphabet: Алфавит для проверки символов подстановок.
         """
-        self._rules: list[Substitution] = list(rules)
+        self._alphabet = alphabet
+        self._rules: list[Substitution] = []
+        for rule in rules:
+            self.add_rule(rule)
 
     @classmethod
     def _parse(cls, text: str) -> Self:
@@ -99,7 +108,12 @@ class Program(Readable, Writable):
 
         Returns:
             Ничего не возвращает.
+
+        Raises:
+            ValueError: Если в правиле есть символ вне алфавита.
         """
+        if self._alphabet is not None:
+            self._alphabet.validate_symbols(rule.left + rule.right)
         self._rules.append(rule)
 
     def remove_rule(self, index: int) -> None:
@@ -114,6 +128,8 @@ class Program(Readable, Writable):
         Raises:
             IndexError: Если индекс вне диапазона.
         """
+        if not 0 <= index < len(self):
+            raise IndexError(f"нет правила с номером {index}")
         del self._rules[index]
 
     def find(self, word: str) -> Substitution | None:
@@ -165,7 +181,7 @@ class Program(Readable, Writable):
 
     def __copy__(self) -> Self:
         """Скопировать программу с отдельным списком правил."""
-        return type(self)(self._rules)
+        return type(self)(self._rules, alphabet=copy(self._alphabet))
 
     def __str__(self) -> str:
         """Вернуть текстовое представление программы.

@@ -14,6 +14,7 @@ import json
 from typing import Self, TextIO, TypedDict
 
 from common.constants import DEFAULT_BLANK, SYMBOL_LENGTH
+from common.domain.alphabet import Alphabet
 from turing_machine.domain.abstract.tape import AbstractTape
 
 # ---------------------------------------------------------------------------
@@ -138,6 +139,11 @@ class UnboundedTape(AbstractTape):
     # -----------------------------------------------------------------------
     # Public methods
     # -----------------------------------------------------------------------
+
+    def validate_alphabet(self, alphabet: Alphabet) -> None:
+        """Проверить пустой символ и все занятые ячейки ленты."""
+        alphabet.validate_symbols((self._blank,))
+        alphabet.validate_symbols(self._cells.values())
 
     def read(self, position: int) -> str:
         """Вернуть символ в заданной позиции.

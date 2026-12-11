@@ -19,14 +19,6 @@ from markov_algorithms.domain.substitution import Substitution
 from markov_algorithms.domain.word import Word
 
 # ---------------------------------------------------------------------------
-# Constants
-# ---------------------------------------------------------------------------
-
-_MAX_RULES_DISPLAYED: int = 20
-"""Максимум правил, отображаемых в списке."""
-
-
-# ---------------------------------------------------------------------------
 # Public functions
 # ---------------------------------------------------------------------------
 
@@ -158,11 +150,8 @@ def _print_rules(algorithm: MarkovAlgorithm) -> None:
     if not rules:
         print("Правил нет.")
         return
-    limit: int = min(len(rules), _MAX_RULES_DISPLAYED)
-    for index in range(limit):
-        print(f"  {index}: {rules[index]}")
-    if len(rules) > limit:
-        print(f"  ... ещё {len(rules) - limit}")
+    for index, rule in enumerate(rules):
+        print(f"  {index}: {rule}")
 
 
 def _add_rule(algorithm: MarkovAlgorithm) -> None:
@@ -177,10 +166,10 @@ def _add_rule(algorithm: MarkovAlgorithm) -> None:
     line: str = ask_str("Правило (например 'ab -> ba'): ")
     try:
         rule: Substitution = Substitution.from_string(line)
-    except ValueError as exc:
+        algorithm.program.add_rule(rule)
+    except (ValueError, TypeError, KeyError) as exc:
         print(f"Некорректное правило: {exc}")
         return
-    algorithm.program.add_rule(rule)
     print("Правило добавлено.")
 
 
@@ -217,7 +206,11 @@ def _set_word(algorithm: MarkovAlgorithm) -> None:
     Returns:
         Ничего не возвращает.
     """
-    raw: str = ask_str("Новое слово: ")
-    algorithm.set_word(Word(raw))
+    raw: str = ask_str("Новое слово: ", strip=False)
+    try:
+        algorithm.set_word(Word(raw))
+    except ValueError as exc:
+        print(f"Не удалось заменить слово: {exc}")
+        return
     print("Слово заменено.")
     _print_state(algorithm)

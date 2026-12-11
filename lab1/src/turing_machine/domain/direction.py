@@ -41,9 +41,12 @@ class Direction(Enum):
             Соответствующий элемент перечисления :class:`Direction`.
 
         Raises:
+            TypeError: Если обозначение не является строкой.
             ValueError: Если символ не соответствует ни одному
                 направлению.
         """
+        if not isinstance(char, str):
+            raise TypeError("направление должно быть обозначено строкой")
         try:
             return cls(char.upper())
         except ValueError as exc:

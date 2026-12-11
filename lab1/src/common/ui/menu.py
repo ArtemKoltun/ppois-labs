@@ -80,20 +80,22 @@ class Menu:
         Returns:
             :attr:`MenuResult.BACK`, если пользователь выбрал
             «Назад»; :attr:`MenuResult.EXIT`, если какой-то пункт
-            запросил завершение программы.
+            запросил завершение программы или ввод закончился.
         """
         while True:
             self._print()
-            choice: int = ask_int(
-                f"Выбор [{_BACK_CHOICE}-{len(self._items)}]: ",
-                _BACK_CHOICE,
-                len(self._items),
-            )
-            if choice == _BACK_CHOICE:
-                return MenuResult.BACK
-            result: MenuResult | None = (
-                self._items[choice - 1].action()
-            )
+            try:
+                choice = ask_int(
+                    f"Выбор [{_BACK_CHOICE}-{len(self._items)}]: ",
+                    _BACK_CHOICE,
+                    len(self._items),
+                )
+                if choice == _BACK_CHOICE:
+                    return MenuResult.BACK
+                result = self._items[choice - 1].action()
+            except EOFError:
+                print("\nВвод завершён.")
+                return MenuResult.EXIT
             if result is MenuResult.EXIT:
                 return MenuResult.EXIT
 
