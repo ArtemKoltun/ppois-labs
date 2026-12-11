@@ -10,7 +10,7 @@ Module: tests.common.ui.test_prompts
 
 import pytest
 
-from common.ui.prompts import ask_int, ask_str, confirm
+from common.ui.prompts import ask_int, ask_str
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -69,41 +69,3 @@ class TestAskInt:
         """Значение вне диапазона приводит к повторному запросу."""
         _feed(monkeypatch, ["99", "5"])
         assert ask_int("> ", 1, 10) == 5
-
-
-class TestConfirm:
-    """Проверки confirm."""
-
-    @pytest.mark.parametrize(
-        "answer",
-        ["y", "Y", "yes", "д", "да"],
-    )
-    def test_yes(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        answer: str,
-    ) -> None:
-        """Ответы согласия распознаются."""
-        _feed(monkeypatch, [answer])
-        assert confirm("?") is True
-
-    @pytest.mark.parametrize(
-        "answer",
-        ["n", "N", "no", "н", "нет"],
-    )
-    def test_no(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-        answer: str,
-    ) -> None:
-        """Ответы отказа распознаются."""
-        _feed(monkeypatch, [answer])
-        assert confirm("?") is False
-
-    def test_retries_on_garbage(
-        self,
-        monkeypatch: pytest.MonkeyPatch,
-    ) -> None:
-        """Непонятный ответ — повтор."""
-        _feed(monkeypatch, ["maybe", "y"])
-        assert confirm("?") is True

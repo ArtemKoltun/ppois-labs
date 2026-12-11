@@ -77,20 +77,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         Пространство имён с путём и флагами запуска.
     """
     parser = argparse.ArgumentParser(
-        description=(
-            "Интерпретатор машины Тьюринга и нормальных "
-            "алгорифмов Маркова."
-        ),
+        description="Интерпретатор машины Тьюринга и нормальных алгорифмов Маркова."
     )
+    parser.add_argument("path", type=Path, help="JSON-файл с описанием машины")
     parser.add_argument(
-        "path",
-        type=Path,
-        help="файл с описанием машины в формате JSON",
-    )
-    parser.add_argument(
-        "-log",
-        action="store_true",
-        help="печатать состояние после каждого шага",
+        "-log", action="store_true", help="печатать состояние после каждого шага"
     )
     parser.add_argument(
         "--interactive",

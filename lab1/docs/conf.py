@@ -27,7 +27,6 @@ sys.path.insert(
 
 project = "PPOIS Lab 1"
 copyright = "2026"
-author = "Студент"
 release = "0.1.0"
 
 

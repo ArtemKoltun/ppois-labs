@@ -106,13 +106,9 @@ class Transition(AbstractRule):
                 f"правило должно содержать {_TRANSITION_PARTS} полей, "
                 f"получено {len(parts)}"
             )
-        return cls(
-            current_state=parts[0],
-            read_symbol=parts[1],
-            next_state=parts[2],
-            write_symbol=parts[3],
-            direction=Direction.from_char(parts[4]),
-        )
+        current_state, read_symbol, next_state, write_symbol, raw_direction = parts
+        direction = Direction.from_char(raw_direction)
+        return cls(current_state, read_symbol, next_state, write_symbol, direction)
 
     # -----------------------------------------------------------------------
     # Private methods
@@ -268,6 +264,7 @@ class Transition(AbstractRule):
             self._read_symbol,
             self._next_state,
             self._write_symbol,
+            self._direction.value,
         )
         if any(any(char.isspace() for char in field) for field in fields):
             return json.dumps(
@@ -280,8 +277,4 @@ class Transition(AbstractRule):
                 },
                 ensure_ascii=False,
             )
-        return (
-            f"{self._current_state} {self._read_symbol} "
-            f"{self._next_state} {self._write_symbol} "
-            f"{self._direction.value}"
-        )
+        return " ".join(fields)

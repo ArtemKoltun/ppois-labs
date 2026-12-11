@@ -35,41 +35,18 @@ def build_menu(
     Returns:
         Готовое меню.
     """
-    def action_show() -> None:
-        _print_state(algorithm)
-
-    def action_step() -> None:
-        _step(algorithm)
-
     def action_run() -> None:
         run_to_halt(algorithm, log)
 
-    def action_add_rule() -> None:
-        _add_rule(algorithm)
-
-    def action_remove_rule() -> None:
-        _remove_rule(algorithm)
-
-    def action_show_rules() -> None:
-        _print_rules(algorithm)
-
-    def action_set_word() -> None:
-        _set_word(algorithm)
-
-    def action_reset() -> None:
-        algorithm.reset()
-        print("Алгорифм сброшен.")
-        _print_state(algorithm)
-
     items: list[MenuItem] = [
-        MenuItem("Показать состояние", action_show),
-        MenuItem("Выполнить один шаг", action_step),
+        MenuItem("Показать состояние", lambda: _print_state(algorithm)),
+        MenuItem("Выполнить один шаг", lambda: _step(algorithm)),
         MenuItem("Выполнить до остановки", action_run),
-        MenuItem("Показать правила", action_show_rules),
-        MenuItem("Добавить правило", action_add_rule),
-        MenuItem("Удалить правило", action_remove_rule),
-        MenuItem("Заменить слово", action_set_word),
-        MenuItem("Сбросить алгорифм", action_reset),
+        MenuItem("Показать правила", lambda: _print_rules(algorithm)),
+        MenuItem("Добавить правило", lambda: _add_rule(algorithm)),
+        MenuItem("Удалить правило", lambda: _remove_rule(algorithm)),
+        MenuItem("Заменить слово", lambda: _set_word(algorithm)),
+        MenuItem("Сбросить алгорифм", lambda: _reset(algorithm)),
     ]
     return Menu("Нормальные алгорифмы Маркова", items)
 
@@ -116,6 +93,13 @@ def _step(algorithm: MarkovAlgorithm) -> None:
     moved: bool = algorithm.step()
     if not moved:
         print("Алгорифм остановлен.")
+    _print_state(algorithm)
+
+
+def _reset(algorithm: MarkovAlgorithm) -> None:
+    """Сбросить алгорифм и напечатать начальное состояние."""
+    algorithm.reset()
+    print("Алгорифм сброшен.")
     _print_state(algorithm)
 
 

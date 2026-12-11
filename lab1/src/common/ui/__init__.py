@@ -9,10 +9,10 @@ Module: common.ui
 # ---------------------------------------------------------------------------
 
 from common.ui.menu import Menu, MenuItem
-from common.ui.prompts import ask_int, ask_str, confirm
+from common.ui.prompts import ask_int, ask_str
 
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
-__all__ = ["Menu", "MenuItem", "ask_int", "ask_str", "confirm"]
+__all__ = ["Menu", "MenuItem", "ask_int", "ask_str"]
