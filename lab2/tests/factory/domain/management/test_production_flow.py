@@ -46,7 +46,8 @@ def test_production_and_shipping(factory: Factory, order: Order) -> None:
     inspection = _inspect(order, 110, 108)
 
     batch = factory.register_production(order.number, "S-1", inspection)
-    assert order.status is OrderStatus.COMPLETED
+    status_after_production = order.status
+    assert status_after_production is OrderStatus.COMPLETED
     assert raw.current_load == 285
     assert raw.find_batch("S-1").quantity == 285
     assert finished.current_load == 162
