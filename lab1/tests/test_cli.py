@@ -1,6 +1,7 @@
 """Проверки запуска обеих машин из файла."""
 
 import json
+import os
 import re
 import runpy
 import subprocess
@@ -14,6 +15,11 @@ from main import main
 _LAB = Path(__file__).resolve().parents[1]
 
 
+@pytest.fixture
+def cli_env() -> dict[str, str]:
+    return {**os.environ, "PYTHONPATH": str(_LAB / "src")}
+
+
 @pytest.mark.parametrize(
     ("example", "label", "value", "steps"),
     [
@@ -23,12 +29,19 @@ _LAB = Path(__file__).resolve().parents[1]
 )
 @pytest.mark.parametrize("log", [False, True])
 def test_file_runs_without_input(
-    examples_root: Path, example: str, label: str, value: str, steps: int, log: bool
+    examples_root: Path,
+    cli_env: dict[str, str],
+    example: str,
+    label: str,
+    value: str,
+    steps: int,
+    log: bool,
 ) -> None:
     args = ["-log"] if log else []
     result = subprocess.run(
         [sys.executable, str(_LAB / "main.py"), str(examples_root / example), *args],
         cwd=_LAB,
+        env=cli_env,
         stdin=subprocess.DEVNULL,
         capture_output=True,
         encoding="utf-8",
@@ -171,7 +184,7 @@ def test_file_rejects_bad_rules_or_state(
 )
 @pytest.mark.parametrize("commands", ["", "5\n"])
 def test_eof_closes_menu_without_traceback(
-    examples_root: Path, example: str, commands: str
+    examples_root: Path, cli_env: dict[str, str], example: str, commands: str
 ) -> None:
     result = subprocess.run(
         [
@@ -181,6 +194,7 @@ def test_eof_closes_menu_without_traceback(
             "--interactive",
         ],
         cwd=_LAB,
+        env=cli_env,
         input=commands,
         capture_output=True,
         encoding="utf-8",
