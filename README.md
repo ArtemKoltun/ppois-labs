@@ -20,12 +20,6 @@
 
 ## Как запускать
 
-Для каждой лабораторной работы — свой `pyproject.toml`. Пример для `lab1`:
-
-```bash
-cd lab1
-pip install -e ".[dev]"
-pytest                                   # тесты с покрытием
-python main.py examples/turing/unary_increment.json
-python main.py examples/markov/unary_addition.json
-python main.py examples/turing/unary_increment.json -log
+Для каждой лабораторной работы используется свой `pyproject.toml`.
+Запуск, тесты и сборка документации первой работы описаны в
+[README лабораторной № 1](lab1/README.md).

@@ -3,22 +3,47 @@ name: CI
 on:
   push:
     branches: [main]
+    paths:
+      - "lab*/**"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
 
 jobs:
+  setup:
+    runs-on: ubuntu-latest
+    outputs:
+      labs: ${{ steps.find.outputs.labs }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: find
+        name: Find lab folders
+        shell: bash
+        run: |
+          labs=$(
+            for project in lab*/pyproject.toml; do
+              if [[ -f "$project" ]]; then
+                printf '%s\n' "${project%/pyproject.toml}"
+              fi
+            done | jq -Rsc 'split("\n") | map(select(length > 0))'
+          )
+          echo "labs=$labs" >> "$GITHUB_OUTPUT"
+
   test:
+    needs: setup
+    if: needs.setup.outputs.labs != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        lab: [lab1]
+        lab: ${{ fromJSON(needs.setup.outputs.labs) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
+          cache-dependency-path: ${{ matrix.lab }}/pyproject.toml
       - name: Install dependencies
         working-directory: ${{ matrix.lab }}
         run: |
@@ -35,13 +60,13 @@ jobs:
         run: pytest
 
   build:
-    needs: test
-    if: github.ref == 'refs/heads/main'
+    needs: [setup, test]
+    if: needs.setup.outputs.labs != '[]'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        lab: [lab1]
+        lab: ${{ fromJSON(needs.setup.outputs.labs) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -51,12 +76,38 @@ jobs:
         run: pip install build
       - name: Build wheel
         working-directory: ${{ matrix.lab }}
-        run: python -m build
+        run: python -m build --wheel
+      - name: Install wheel for CLI check
+        if: matrix.lab == 'lab1' || matrix.lab == 'lab2'
+        working-directory: ${{ matrix.lab }}
+        run: |
+          python -m venv "$RUNNER_TEMP/ppois-wheel"
+          "$RUNNER_TEMP/ppois-wheel/bin/python" -m pip install --no-index dist/*.whl
+      - name: Run both lab1 machines from the installed wheel
+        if: matrix.lab == 'lab1'
+        working-directory: ${{ matrix.lab }}
+        shell: bash
+        run: |
+          examples="$PWD/examples"
+          cd "$RUNNER_TEMP/ppois-wheel"
+          unset PYTHONPATH
+          bin/ppois-lab1 "$examples/turing_machine/unary_addition.json" |
+            grep -Fx 'Лента:   11111'
+          bin/ppois-lab1 "$examples/markov_algorithms/unary_addition.json" |
+            grep -Fx 'Слово:  11111'
+      - name: Check installed lab2 CLI
+        if: matrix.lab == 'lab2'
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/ppois-wheel"
+          unset PYTHONPATH
+          printf '0\n' | bin/ppois-lab2 | grep -Fx 'Завод автомобильных деталей'
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.lab }}-dist
-          path: ${{ matrix.lab }}/dist/*
+          path: ${{ matrix.lab }}/dist/*.whl
+          if-no-files-found: error
 
   release:
     needs: build
