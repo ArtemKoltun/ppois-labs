@@ -5,6 +5,7 @@ on:
     branches: [main, release/lab1-examples]
     paths:
       - "lab*/**"
+      - "check.sh"
       - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
@@ -54,10 +55,14 @@ jobs:
         run: ruff check .
       - name: Type check (mypy)
         working-directory: ${{ matrix.lab }}
-        run: mypy src
+        run: mypy ${{ (matrix.lab == 'lab1' || matrix.lab == 'lab2') && 'main.py src tests' || 'src' }}
       - name: Tests with coverage
         working-directory: ${{ matrix.lab }}
         run: pytest
+      - name: Build lab1 documentation with warnings as errors
+        if: matrix.lab == 'lab1'
+        working-directory: lab1
+        run: python -m sphinx -W -E -b html docs docs/_build/html
 
   build:
     needs: [setup, test]
@@ -97,13 +102,16 @@ jobs:
           printf '1\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Лента:   1100'
           printf '2\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Лента:   1111'
           printf '5\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Слово:  aaaabb'
-      - name: Check installed lab2 CLI
+      - name: Check production and shipping from the installed lab2 wheel
         if: matrix.lab == 'lab2'
         shell: bash
         run: |
           cd "$RUNNER_TEMP/ppois-wheel"
           unset PYTHONPATH
-          printf '0\n' | bin/ppois-lab2 | grep -Fx 'Завод автомобильных деталей'
+          bin/ppois-lab2 < examples/production.txt > production.log
+          grep -Fx 'Сырьё: 14 кг. Готовых деталей: 4.' production.log
+          grep -F 'Заказ Z-1 отгружен.' production.log
+          grep -Fx 'Сырьё: 14 кг. Готовых деталей: 0.' production.log
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
@@ -132,5 +140,9 @@ jobs:
             Для запуска нужна версия Python 3.12 или новее. Установите каждую лабораторную в своё окружение.
             В пакете ЛР1 есть три примера для машины Тьюринга и два для алгорифмов Маркова.
             Команда `ppois-lab1` без аргументов открывает выбор примера, `ppois-lab2` — меню завода.
-            Инструкции по установке и запуску приведены в README каждой лабораторной.
+            В ЛР2 можно выполнить готовый заказ командой `bin/ppois-lab2 < examples/production.txt` из каталога окружения ЛР2.
+
+            Для тестов скачайте исходники этого релиза и выполните `bash check.sh` из корня проекта в Linux с Python 3.12.
+            При первом запуске нужен интернет. Скрипт установит инструменты разработки отдельно для каждой работы.
+            [Инструкции по запуску и проверке](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/README.md)
           files: artifacts/**/*.whl
