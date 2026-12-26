@@ -7,13 +7,20 @@
 
 ## Запуск
 
-Нужен Python 3.12 или новее. Для запуска из релиза откройте каталог со
+Для [запуска из релиза](../README.md#запуск-из-релиза) скачайте
+`ppois-lab2` для Ubuntu или `ppois-lab2.exe` для Windows. Без аргументов
+программа открывает меню. Ключ `--demo` запускает встроенный пример
+производственного заказа.
+
+## Установка из wheel
+
+Нужен Python 3.12 или новее. Откройте каталог со
 скачанным пакетом и выполните команды для Linux. Если окружение уже
 создано, пропустите первую команду.
 
 ```bash
 python3.12 -m venv ~/ppois-release/lab2
-~/ppois-release/lab2/bin/python -m pip install --no-index --upgrade ./ppois_lab2-0.1.1-py3-none-any.whl
+~/ppois-release/lab2/bin/python -m pip install --no-index --upgrade ./ppois_lab2-0.1.2-py3-none-any.whl
 ~/ppois-release/lab2/bin/ppois-lab2
 ```
 

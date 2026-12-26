@@ -119,8 +119,65 @@ jobs:
           path: ${{ matrix.lab }}/dist/*.whl
           if-no-files-found: error
 
+  standalone:
+    needs: test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: x64
+      - name: Install PyInstaller
+        run: python -m pip install pyinstaller==6.22.3
+      - name: Bundle lab1 with five machine programs
+        run: >-
+          python -m PyInstaller --onefile --console --noupx --python-option "X utf8"
+          --name ppois-lab1 --paths lab1/src --add-data "lab1/examples:examples" lab1/main.py
+      - name: Bundle lab2 with the production scenario
+        run: >-
+          python -m PyInstaller --onefile --console --noupx --python-option "X utf8"
+          --name ppois-lab2 --paths lab2/src --add-data "lab2/examples:examples" lab2/main.py
+      - name: Run standalone programs outside the checkout
+        shell: python
+        run: |
+          import os
+          import subprocess
+          import tempfile
+          from pathlib import Path
+
+          def run(lab, commands, *args):
+              suffix = ".exe" if os.name == "nt" else ""
+              exe = Path("dist", f"ppois-lab{lab}{suffix}").resolve()
+              with tempfile.TemporaryDirectory() as workdir:
+                  return subprocess.run(
+                      [exe, *args], cwd=workdir, input=commands, encoding="utf-8",
+                      stdout=subprocess.PIPE, check=True, timeout=60,
+                  ).stdout
+
+          results = ["Лента:   1100", "Лента:   1111", "Лента:   11111",
+                     "Слово:  11111", "Слово:  aaaabb"]
+          for choice, expected in enumerate(results, 1):
+              output = run(1, f"{choice}\n3\n0\n")
+              assert expected in output.splitlines(), output
+          assert "Завод автомобильных деталей" in run(2, "0\n")
+          output = run(2, "", "--demo")
+          assert "Сырьё: 14 кг. Готовых деталей: 4." in output, output
+          assert "Заказ Z-1 отгружен." in output, output
+          assert "Сырьё: 14 кг. Готовых деталей: 0." in output, output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: executables-${{ runner.os }}
+          path: dist/ppois-lab*
+          if-no-files-found: error
+          compression-level: 0
+
   release:
-    needs: build
+    needs: [build, standalone]
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/lab1-examples'
     runs-on: ubuntu-latest
     permissions:
@@ -137,12 +194,24 @@ jobs:
           target_commitish: ${{ github.sha }}
           fail_on_unmatched_files: true
           body: |
-            Для запуска нужна версия Python 3.12 или новее. Установите каждую лабораторную в своё окружение.
-            В пакете ЛР1 есть три примера для машины Тьюринга и два для алгорифмов Маркова.
-            Команда `ppois-lab1` без аргументов открывает выбор примера, `ppois-lab2` — меню завода.
-            В ЛР2 можно выполнить готовый заказ командой `bin/ppois-lab2 < examples/production.txt` из каталога окружения ЛР2.
+            ## Готовые программы для x64
 
-            Для тестов скачайте исходники этого релиза и выполните `bash check.sh` из корня проекта в Linux с Python 3.12.
-            При первом запуске нужен интернет. Скрипт установит инструменты разработки отдельно для каждой работы.
-            [Инструкции по запуску и проверке](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/README.md)
-          files: artifacts/**/*.whl
+            Каждая лабораторная запускается одним файлом. Python и IDE устанавливать не нужно.
+
+            **Windows** — скачайте `ppois-lab1.exe` или `ppois-lab2.exe` и откройте нужный файл.
+
+            **Ubuntu 24.04** — скачайте `ppois-lab1` или `ppois-lab2` без расширения. В терминале из папки загрузки выполните команду для нужной работы.
+
+            ```bash
+            chmod +x ppois-lab1 && ./ppois-lab1
+            chmod +x ppois-lab2 && ./ppois-lab2
+            ```
+
+            ЛР1 открывает выбор из пяти встроенных программ. Пункт 3 в меню машины выполняет программу до остановки.
+            ЛР2 открывает меню завода. Ключ `--demo` выполняет пример от приёмки сырья до отгрузки.
+
+            Файлы `.whl` предназначены для установки через pip. Для тестов выполните `bash check.sh` из исходников с Python 3.12.
+            [Инструкция](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/README.md)
+          files: |
+            artifacts/executables-*/ppois-lab*
+            artifacts/**/*.whl

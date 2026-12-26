@@ -1,7 +1,12 @@
 # Лабораторная работа № 1. Абстрактные машины
 
-Реализованы машина Тьюринга и нормальные алгорифмы Маркова. Требуется
-Python 3.12 или новее. Команды запуска выполняются из корня репозитория.
+Реализованы машина Тьюринга и нормальные алгорифмы Маркова.
+Для [запуска из релиза](../README.md#запуск-из-релиза) скачайте
+`ppois-lab1` для Ubuntu или `ppois-lab1.exe` для Windows.
+
+## Запуск из исходников
+
+Требуется Python 3.12 или новее. Команды выполняются из корня репозитория.
 
 ```bash
 cd lab1
@@ -17,12 +22,12 @@ python main.py examples/markov_algorithms/unary_addition.json
 
 ## Запуск из wheel
 
-Скачайте `ppois_lab1-0.1.2-py3-none-any.whl` из GitHub Releases.
+Скачайте `ppois_lab1-0.1.3-py3-none-any.whl` из GitHub Releases.
 В папке с пакетом выполните команды для Linux.
 
 ```bash
 python3.12 -m venv ~/ppois-release/lab1
-~/ppois-release/lab1/bin/python -m pip install --no-index --upgrade ./ppois_lab1-0.1.2-py3-none-any.whl
+~/ppois-release/lab1/bin/python -m pip install --no-index --upgrade ./ppois_lab1-0.1.3-py3-none-any.whl
 ~/ppois-release/lab1/bin/ppois-lab1
 ```
 

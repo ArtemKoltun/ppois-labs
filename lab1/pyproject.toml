@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppois-lab1"
-version = "0.1.2"
+version = "0.1.3"
 description = "Лабораторная работа №1: абстрактные машины"
 requires-python = ">=3.12"
 dependencies = []

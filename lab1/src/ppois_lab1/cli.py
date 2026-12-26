@@ -104,7 +104,7 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 
 def _choose_example() -> Path | None:
-    """Выбрать пример из исходного проекта или установленного wheel."""
+    """Выбрать пример из поставки или исходного проекта."""
     print("Примеры программ")
     for number, (label, filename) in enumerate(_EXAMPLES, 1):
         print(f"  {number}. {label} ({filename})")
@@ -117,6 +117,8 @@ def _choose_example() -> Path | None:
     if choice == 0:
         return None
     relative = Path("examples") / _EXAMPLES[choice - 1][1]
+    if getattr(sys, "frozen", False):
+        return Path(sys.prefix) / relative
     source = Path(__file__).resolve().parents[2] / relative
     return source if source.is_file() else Path(sys.prefix) / relative
 

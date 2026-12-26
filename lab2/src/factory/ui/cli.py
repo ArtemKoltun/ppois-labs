@@ -1,5 +1,9 @@
 """Запуск консольного приложения."""
 
+import argparse
+import sys
+from pathlib import Path
+
 from common.domain.address import Address
 from factory.domain.management.department import Department
 from factory.domain.management.factory import Factory
@@ -15,7 +19,28 @@ _WAREHOUSE_AREA = 500
 _WAREHOUSE_CAPACITY = 5000
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Завод автомобильных деталей")
+    parser.add_argument("--demo", action="store_true", help="выполнить пример заказа")
+    if not parser.parse_args(argv).demo:
+        return _run_factory()
+
+    example = Path("examples") / "production.txt"
+    path = Path(sys.prefix) / example
+    if not getattr(sys, "frozen", False) and not path.is_file():
+        path = Path(__file__).resolve().parents[3] / example
+    original = sys.stdin
+    try:
+        with path.open(encoding="utf-8") as commands:
+            sys.stdin = commands
+            return _run_factory()
+    except OSError as error:
+        parser.error(f"Не удалось прочитать пример заказа: {error}")
+    finally:
+        sys.stdin = original
+
+
+def _run_factory() -> int:
     address = Address(*_FACTORY_ADDRESS)
     factory = Factory(_FACTORY_NAME, address)
     department = Department(_DEPARTMENT_NAME)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppois-lab2"
-version = "0.1.1"
+version = "0.1.2"
 description = "Лабораторная работа №2: завод по изготовлению автомобильных деталей"
 requires-python = ">=3.12"
 dependencies = []
