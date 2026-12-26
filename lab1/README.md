@@ -5,6 +5,8 @@ Python 3.12 или новее. Команды запуска выполняют�
 
 ```bash
 cd lab1
+python3.12 -m venv .venv
+source .venv/bin/activate
 python -m pip install -e ".[dev]"
 python main.py examples/turing_machine/unary_addition.json
 python main.py examples/markov_algorithms/unary_addition.json
@@ -15,12 +17,12 @@ python main.py examples/markov_algorithms/unary_addition.json
 
 ## Запуск из wheel
 
-Скачайте `ppois_lab1-0.1.1-py3-none-any.whl` из GitHub Releases.
+Скачайте `ppois_lab1-0.1.2-py3-none-any.whl` из GitHub Releases.
 В папке с пакетом выполните команды для Linux.
 
 ```bash
 python3.12 -m venv ~/ppois-release/lab1
-~/ppois-release/lab1/bin/python -m pip install --no-index --upgrade ./ppois_lab1-0.1.1-py3-none-any.whl
+~/ppois-release/lab1/bin/python -m pip install --no-index --upgrade ./ppois_lab1-0.1.2-py3-none-any.whl
 ~/ppois-release/lab1/bin/ppois-lab1
 ```
 
@@ -41,10 +43,13 @@ cd ~/ppois-release
 
 ## Тесты и документация
 
-Команды выполняются из каталога `lab1`.
+Команды выполняются из каталога исходников `lab1` после установки
+зависимостей `.[dev]` и активации `.venv`.
 
 ```bash
-python -m pytest
+pytest -q
+mypy
+ruff check .
 python -m sphinx -W -b html docs docs/_build/html
 ```
 

@@ -60,16 +60,11 @@ def main(argv: list[str] | None = None) -> int:
         if path is None:
             return 0
         args.interactive = True
-    if not path.exists():
+    try:
+        machine = _read_machine(path)
+    except FileNotFoundError:
         print(f"Файл не найден: {path}", file=sys.stderr)
         return 1
-    try:
-        text: str = path.read_text(encoding=ENCODING)
-        machine: TuringMachine | MarkovAlgorithm = (
-            TuringMachine.from_string(text)
-            if _detect_kind(text) == "turing"
-            else MarkovAlgorithm.from_string(text)
-        )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print(f"Ошибка чтения: {exc}", file=sys.stderr)
         return 1
@@ -126,23 +121,18 @@ def _choose_example() -> Path | None:
     return source if source.is_file() else Path(sys.prefix) / relative
 
 
-def _detect_kind(text: str) -> str:
-    """Определить тип машины по содержимому JSON.
-
-    Args:
-        text: Содержимое файла.
-
-    Returns:
-        ``"turing"`` или ``"markov"``.
-
-    Raises:
-        ValueError: Если тип не удалось определить.
-    """
+def _read_machine(path: Path) -> TuringMachine | MarkovAlgorithm:
+    """Выбрать интерпретатор по разделу правил в файле."""
+    text = path.read_text(encoding=ENCODING)
     data = json.loads(text)
+    if not isinstance(data, dict):
+        raise ValueError("ожидался объект JSON с описанием машины")
+    if "transitions" in data and "rules" in data:
+        raise ValueError("в одном файле нельзя задавать правила двух машин")
     if "transitions" in data:
-        return "turing"
+        return TuringMachine.from_string(text)
     if "rules" in data:
-        return "markov"
+        return MarkovAlgorithm.from_string(text)
     raise ValueError(
         "не удалось определить тип машины: ожидался ключ "
         "'transitions' или 'rules'"

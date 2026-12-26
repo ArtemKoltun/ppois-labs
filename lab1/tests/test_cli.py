@@ -75,6 +75,8 @@ def test_missing_file_exits_with_error(
     ("text", "message"),
     [
         ("{", "Ошибка чтения:"),
+        ("[]", "ожидался объект JSON"),
+        ('{"transitions": [], "rules": []}', "правила двух машин"),
         ("{}", "не удалось определить тип машины"),
         ('{"transitions": []}', "'alphabet'"),
         ('{"rules": []}', "'alphabet'"),
@@ -120,6 +122,36 @@ def test_invalid_machine_description(
         ),
         ("turing_machine/unary_increment.json", {"alphabet": ["1"]}, "символ '_'"),
         ("turing_machine/unary_increment.json", {"initial_tape": "x"}, "символ 'x'"),
+        ("turing_machine/unary_increment.json", {"initial_head": "1"}, "каретки"),
+        ("turing_machine/unary_increment.json", {"initial_state": []}, "состояние"),
+        ("turing_machine/unary_increment.json", {"final_states": "q1"}, "списком"),
+        ("turing_machine/unary_increment.json", {"initial_tape": [1]}, "ленты"),
+        (
+            "turing_machine/unary_increment.json",
+            {"initial_tape": {"blank": "_", "cells": []}},
+            "cells",
+        ),
+        (
+            "turing_machine/unary_increment.json",
+            {"current": {"state": "q0", "steps": -1}},
+            "число шагов",
+        ),
+        (
+            "turing_machine/unary_increment.json",
+            {"current": {"state": [], "steps": 0}},
+            "текущее состояние",
+        ),
+        ("markov_algorithms/sort_ab.json", {"initial_word": ["a"]}, "слово"),
+        (
+            "markov_algorithms/sort_ab.json",
+            {"current": {"word": "a", "steps": True, "stopped_by_final_rule": False}},
+            "число шагов",
+        ),
+        (
+            "markov_algorithms/sort_ab.json",
+            {"current": {"word": "a", "steps": 0, "stopped_by_final_rule": "false"}},
+            "признак остановки",
+        ),
         (
             "turing_machine/unary_increment.json",
             {

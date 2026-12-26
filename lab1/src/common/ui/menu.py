@@ -93,7 +93,7 @@ class Menu:
                 if choice == _BACK_CHOICE:
                     return MenuResult.BACK
                 result = self._items[choice - 1].action()
-            except EOFError:
+            except (EOFError, KeyboardInterrupt):
                 print("\nВвод завершён.")
                 return MenuResult.EXIT
             if result is MenuResult.EXIT:
