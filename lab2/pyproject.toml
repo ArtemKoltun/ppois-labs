@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppois-lab2"
-version = "0.1.0"
+version = "0.1.2"
 description = "Лабораторная работа №2: завод по изготовлению автомобильных деталей"
 requires-python = ">=3.12"
 dependencies = []
@@ -25,6 +25,9 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.data-files]
+"examples" = ["examples/production.txt"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -57,4 +60,4 @@ max-complexity = 10
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests"]
+files = ["main.py", "src", "tests"]

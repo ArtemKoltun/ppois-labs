@@ -94,6 +94,10 @@ class MarkovAlgorithm(Readable, Writable):
         )
         if "current" in data:
             current = data["current"]
+            if type(current["steps"]) is not int or current["steps"] < 0:
+                raise ValueError("число шагов должно быть целым и неотрицательным")
+            if not isinstance(current["stopped_by_final_rule"], bool):
+                raise ValueError("признак остановки должен быть логическим")
             algorithm.set_word(Word(current["word"]))
             algorithm._steps = current["steps"]
             algorithm._stopped_by_final_rule = current["stopped_by_final_rule"]
@@ -277,7 +281,7 @@ class MarkovAlgorithm(Readable, Writable):
         data = {
             "alphabet": list(self._alphabet),
             "initial_word": str(self._initial_word),
-            "rules": [str(r) for r in self._program.rules],
+            "rules": [str(rule) for rule in self._program.rules],
             "current": {
                 "word": str(self._word),
                 "steps": self._steps,

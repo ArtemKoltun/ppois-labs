@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sys
 
+from common.exceptions import StepLimitExceededError
 from common.ui.menu import Menu, MenuItem
 from common.ui.prompts import ask_str
 from turing_machine.domain.direction import Direction
@@ -62,13 +63,13 @@ def run_to_halt(machine: TuringMachine, log: bool) -> int:
         Код возврата процесса.
     """
     hook = (
-        (lambda m: _print_state(m, prefix="  "))
+        (lambda state: _print_state(state, prefix="  "))
         if log else None
     )
     exit_code = 0
     try:
         machine.run(on_step=hook)
-    except Exception as exc:  # noqa: BLE001
+    except StepLimitExceededError as exc:
         print(f"Ошибка выполнения: {exc}", file=sys.stderr)
         exit_code = 1
     else:

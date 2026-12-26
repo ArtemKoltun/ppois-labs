@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import sys
 
+from common.exceptions import StepLimitExceededError
 from common.ui.menu import Menu, MenuItem
 from common.ui.prompts import ask_str
 from markov_algorithms.domain.algorithm import MarkovAlgorithm
@@ -62,13 +63,13 @@ def run_to_halt(algorithm: MarkovAlgorithm, log: bool) -> int:
         Код возврата процесса.
     """
     hook = (
-        (lambda a: _print_state(a, prefix="  "))
+        (lambda state: _print_state(state, prefix="  "))
         if log else None
     )
     exit_code = 0
     try:
         algorithm.run(on_step=hook)
-    except Exception as exc:  # noqa: BLE001
+    except StepLimitExceededError as exc:
         print(f"Ошибка выполнения: {exc}", file=sys.stderr)
         exit_code = 1
     else:

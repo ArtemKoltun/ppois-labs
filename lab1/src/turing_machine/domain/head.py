@@ -42,7 +42,7 @@ class Head(Readable, Writable):
         Args:
             position: Начальная позиция каретки.
         """
-        self._position: int = position
+        self.reset(position)
 
     @classmethod
     def _parse(cls, text: str) -> Self:
@@ -108,6 +108,8 @@ class Head(Readable, Writable):
         Returns:
             Ничего не возвращает.
         """
+        if type(position) is not int:
+            raise ValueError("позиция каретки должна быть целым числом")
         self._position = position
 
     # -----------------------------------------------------------------------

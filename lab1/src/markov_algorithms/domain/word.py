@@ -41,6 +41,8 @@ class Word(Readable, Writable):
         Args:
             symbols: Строка, содержимое слова.
         """
+        if not isinstance(symbols, str):
+            raise ValueError("слово должно быть строкой")
         self._symbols: str = symbols
 
     @classmethod

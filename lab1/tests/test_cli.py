@@ -75,6 +75,8 @@ def test_missing_file_exits_with_error(
     ("text", "message"),
     [
         ("{", "Ошибка чтения:"),
+        ("[]", "ожидался объект JSON"),
+        ('{"transitions": [], "rules": []}', "правила двух машин"),
         ("{}", "не удалось определить тип машины"),
         ('{"transitions": []}', "'alphabet'"),
         ('{"rules": []}', "'alphabet'"),
@@ -120,6 +122,36 @@ def test_invalid_machine_description(
         ),
         ("turing_machine/unary_increment.json", {"alphabet": ["1"]}, "символ '_'"),
         ("turing_machine/unary_increment.json", {"initial_tape": "x"}, "символ 'x'"),
+        ("turing_machine/unary_increment.json", {"initial_head": "1"}, "каретки"),
+        ("turing_machine/unary_increment.json", {"initial_state": []}, "состояние"),
+        ("turing_machine/unary_increment.json", {"final_states": "q1"}, "списком"),
+        ("turing_machine/unary_increment.json", {"initial_tape": [1]}, "ленты"),
+        (
+            "turing_machine/unary_increment.json",
+            {"initial_tape": {"blank": "_", "cells": []}},
+            "cells",
+        ),
+        (
+            "turing_machine/unary_increment.json",
+            {"current": {"state": "q0", "steps": -1}},
+            "число шагов",
+        ),
+        (
+            "turing_machine/unary_increment.json",
+            {"current": {"state": [], "steps": 0}},
+            "текущее состояние",
+        ),
+        ("markov_algorithms/sort_ab.json", {"initial_word": ["a"]}, "слово"),
+        (
+            "markov_algorithms/sort_ab.json",
+            {"current": {"word": "a", "steps": True, "stopped_by_final_rule": False}},
+            "число шагов",
+        ),
+        (
+            "markov_algorithms/sort_ab.json",
+            {"current": {"word": "a", "steps": 0, "stopped_by_final_rule": "false"}},
+            "признак остановки",
+        ),
         (
             "turing_machine/unary_increment.json",
             {
@@ -235,3 +267,47 @@ def test_loop_exits_with_step_limit_error(
     assert "Ошибка выполнения:" in captured.err
     assert "машина не остановилась за" in captured.err
     assert "выполняется" in captured.out
+
+
+@pytest.mark.parametrize(
+    ("number", "file", "result"),
+    [
+        (1, "turing_machine/binary_increment.json", "Лента:   1100"),
+        (2, "turing_machine/unary_increment.json", "Лента:   1111"),
+        (3, "turing_machine/unary_addition.json", "Лента:   11111"),
+        (4, "markov_algorithms/unary_addition.json", "Слово:  11111"),
+        (5, "markov_algorithms/sort_ab.json", "Слово:  aaaabb"),
+    ],
+)
+def test_select_example_without_path(
+    number: int,
+    file: str,
+    result: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    answers = iter(["6", str(number), "3", "0"])
+    monkeypatch.setattr("builtins.input", lambda _prompt: next(answers))
+
+    assert main([]) == 0
+    captured = capsys.readouterr()
+    assert file in captured.out
+    assert result in captured.out.splitlines()
+    assert captured.err == ""
+
+
+@pytest.mark.parametrize("commands", ["0\n", ""])
+def test_exit_example_selection(cli_env: dict[str, str], commands: str) -> None:
+    result = subprocess.run(
+        [sys.executable, str(_LAB / "main.py")],
+        env=cli_env,
+        input=commands,
+        capture_output=True,
+        encoding="utf-8",
+        timeout=5,
+        check=True,
+    )
+    assert "Примеры программ" in result.stdout
+    assert result.stderr == ""

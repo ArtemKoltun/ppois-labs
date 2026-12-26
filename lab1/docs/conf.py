@@ -9,16 +9,15 @@ Module: docs.conf
 # ---------------------------------------------------------------------------
 
 import sys
+import tomllib
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
 # Path setup
 # ---------------------------------------------------------------------------
 
-sys.path.insert(
-    0,
-    str(Path(__file__).resolve().parent.parent / "src"),
-)
+lab_root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(lab_root / "src"))
 
 
 # ---------------------------------------------------------------------------
@@ -27,7 +26,8 @@ sys.path.insert(
 
 project = "PPOIS Lab 1"
 copyright = "2026"
-release = "0.1.0"
+with (lab_root / "pyproject.toml").open("rb") as metadata:
+    release = tomllib.load(metadata)["project"]["version"]
 
 
 # ---------------------------------------------------------------------------

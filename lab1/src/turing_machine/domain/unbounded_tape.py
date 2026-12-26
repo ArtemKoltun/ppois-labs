@@ -67,6 +67,8 @@ class UnboundedTape(AbstractTape):
         Raises:
             ValueError: Если длина ``blank`` не равна 1.
         """
+        if not isinstance(initial, str):
+            raise ValueError("начальное содержимое ленты должно быть строкой")
         self._validate_symbol(blank, "blank-символ")
         self._blank: str = blank
         self._cells: dict[int, str] = {
@@ -99,6 +101,8 @@ class UnboundedTape(AbstractTape):
     def from_data(cls, state: TapeState) -> Self:
         """Восстановить ленту из снимка с координатами ячеек."""
         tape = cls(blank=state["blank"])
+        if not isinstance(state["cells"], dict):
+            raise ValueError("cells должен быть объектом с координатами ячеек")
         for position, symbol in state["cells"].items():
             tape.write(int(position), symbol)
         return tape
@@ -118,7 +122,7 @@ class UnboundedTape(AbstractTape):
         Raises:
             ValueError: Если длина ``symbol`` не равна 1.
         """
-        if len(symbol) != SYMBOL_LENGTH:
+        if not isinstance(symbol, str) or len(symbol) != SYMBOL_LENGTH:
             raise ValueError(
                 f"{name} должен быть длиной {SYMBOL_LENGTH}"
             )
@@ -223,8 +227,8 @@ class UnboundedTape(AbstractTape):
         """
         if not self._cells:
             return self._blank
-        lo: int = min(self._cells)
-        hi: int = max(self._cells)
+        first = min(self._cells)
+        last = max(self._cells)
         return "".join(
-            self._cells.get(i, self._blank) for i in range(lo, hi + 1)
+            self._cells.get(index, self._blank) for index in range(first, last + 1)
         )

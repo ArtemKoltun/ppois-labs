@@ -69,7 +69,7 @@ class Alphabet(Readable, Writable):
             stripped = stripped[1:-1]
         if "," in stripped:
             symbols: list[str] = [
-                s.strip() for s in stripped.split(",") if s.strip()
+                symbol.strip() for symbol in stripped.split(",") if symbol.strip()
             ]
         else:
             symbols = list(stripped.replace(" ", ""))

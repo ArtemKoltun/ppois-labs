@@ -100,23 +100,38 @@ class TuringMachine(Readable, Writable):
             Новый экземпляр :class:`TuringMachine`.
         """
         data: dict[str, Any] = json.loads(text)
+        alphabet = Alphabet(data["alphabet"])
+        if not isinstance(data["initial_state"], str):
+            raise ValueError("начальное состояние должно быть строкой")
+        final = data["final_states"]
+        if not isinstance(final, list) or not all(
+            isinstance(state, str) for state in final
+        ):
+            raise ValueError("final_states должен быть списком строк")
         machine = cls(
-            alphabet=Alphabet(data["alphabet"]),
+            alphabet=alphabet,
             tape=cls._tape_from_data(data),
             head=Head(data.get("initial_head", DEFAULT_HEAD_POSITION)),
             program=cls._program_from_data(data),
             initial_state=data["initial_state"],
-            final_states=set(data["final_states"]),
+            final_states=set(final),
         )
         if "current" in data:
-            current = data["current"]
-            tape = UnboundedTape.from_data(current["tape"])
-            tape.validate_alphabet(machine.alphabet)
-            machine._tape = tape
-            machine._head.reset(current["head"])
-            machine._state = current["state"]
-            machine._steps = current["steps"]
+            machine._restore(data["current"])
         return machine
+
+    def _restore(self, current: dict[str, Any]) -> None:
+        """Восстановить проверенное состояние машины из снимка."""
+        if not isinstance(current["state"], str):
+            raise ValueError("текущее состояние должно быть строкой")
+        if type(current["steps"]) is not int or current["steps"] < 0:
+            raise ValueError("число шагов должно быть целым и неотрицательным")
+        tape = UnboundedTape.from_data(current["tape"])
+        tape.validate_alphabet(self.alphabet)
+        self._head.reset(current["head"])
+        self._tape = tape
+        self._state = current["state"]
+        self._steps = current["steps"]
 
     @staticmethod
     def _tape_from_data(data: dict[str, Any]) -> UnboundedTape:
@@ -343,7 +358,7 @@ class TuringMachine(Readable, Writable):
             "initial_head": self._initial_head,
             "initial_state": self._initial_state,
             "final_states": sorted(self._final_states),
-            "transitions": [str(r) for r in self._program.rules],
+            "transitions": [str(rule) for rule in self._program.rules],
             "current": {
                 "tape": self._tape.to_data(),
                 "head": self._head.position,
