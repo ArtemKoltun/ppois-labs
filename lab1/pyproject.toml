@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ppois-lab1"
-version = "0.1.0"
+version = "0.1.1"
 description = "Лабораторная работа №1: абстрактные машины"
 requires-python = ">=3.12"
 dependencies = []
@@ -26,6 +26,10 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.data-files]
+"examples/turing_machine" = ["examples/turing_machine/*.json"]
+"examples/markov_algorithms" = ["examples/markov_algorithms/*.json"]
 
 [tool.pytest.ini_options]
 pythonpath = [".", "src"]

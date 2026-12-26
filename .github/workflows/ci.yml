@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, release/lab1-examples]
     paths:
       - "lab*/**"
       - ".github/workflows/ci.yml"
@@ -88,13 +88,15 @@ jobs:
         working-directory: ${{ matrix.lab }}
         shell: bash
         run: |
-          examples="$PWD/examples"
           cd "$RUNNER_TEMP/ppois-wheel"
           unset PYTHONPATH
-          bin/ppois-lab1 "$examples/turing_machine/unary_addition.json" |
+          bin/ppois-lab1 "examples/turing_machine/unary_addition.json" |
             grep -Fx 'Лента:   11111'
-          bin/ppois-lab1 "$examples/markov_algorithms/unary_addition.json" |
+          bin/ppois-lab1 "examples/markov_algorithms/unary_addition.json" |
             grep -Fx 'Слово:  11111'
+          printf '1\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Лента:   1100'
+          printf '2\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Лента:   1111'
+          printf '5\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Слово:  aaaabb'
       - name: Check installed lab2 CLI
         if: matrix.lab == 'lab2'
         shell: bash
@@ -111,7 +113,7 @@ jobs:
 
   release:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/lab1-examples'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -124,4 +126,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
-          files: artifacts/**/*
+          target_commitish: ${{ github.sha }}
+          fail_on_unmatched_files: true
+          body: |
+            Для запуска нужна версия Python 3.12 или новее. Установите каждую лабораторную в своё окружение.
+            В пакете ЛР1 есть три примера для машины Тьюринга и два для алгорифмов Маркова.
+            Команда `ppois-lab1` без аргументов открывает выбор примера, `ppois-lab2` — меню завода.
+            Инструкции по установке и запуску приведены в README каждой лабораторной.
+          files: artifacts/**/*.whl
