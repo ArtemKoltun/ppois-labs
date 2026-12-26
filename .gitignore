@@ -8,7 +8,7 @@ build/
 dist/
 *.egg-info/
 *.egg
-/ppois-lab*.spec
+ppois-lab*.spec
 
 # Virtual environments
 .venv/

@@ -1,217 +1,115 @@
 name: CI
 
 on:
-  push:
-    branches: [main, release/lab1-examples]
-    paths:
-      - "lab*/**"
-      - "check.sh"
-      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
+  push:
+    branches: [main, release/lab1-examples]
+    paths: ["lab*/**", "scripts/**", "requirements-build.txt", "check.sh", ".github/workflows/ci.yml"]
+
+permissions:
+  contents: read
 
 jobs:
   setup:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       labs: ${{ steps.find.outputs.labs }}
     steps:
-      - uses: actions/checkout@v4
-      - id: find
-        name: Find lab folders
-        shell: bash
+      - uses: actions/checkout@v7
+      - name: Find labs with pyproject.toml
+        id: find
+        shell: python
         run: |
-          labs=$(
-            for project in lab*/pyproject.toml; do
-              if [[ -f "$project" ]]; then
-                printf '%s\n' "${project%/pyproject.toml}"
-              fi
-            done | jq -Rsc 'split("\n") | map(select(length > 0))'
-          )
-          echo "labs=$labs" >> "$GITHUB_OUTPUT"
+          import json, os
+          from pathlib import Path
+          labs = sorted(p.parent.name for p in Path(".").glob("lab[1-4]/pyproject.toml"))
+          if not labs:
+              raise SystemExit("No lab projects found")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("labs=" + json.dumps(labs), file=output)
 
   test:
     needs: setup
-    if: needs.setup.outputs.labs != '[]'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         lab: ${{ fromJSON(needs.setup.outputs.labs) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.lab }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: ${{ matrix.lab }}/pyproject.toml
-      - name: Install dependencies
-        working-directory: ${{ matrix.lab }}
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[dev]"
-      - name: Lint (ruff)
-        working-directory: ${{ matrix.lab }}
+      - name: Install test dependencies
+        run: python -m pip install -q -e ".[dev]"
+      - name: Lint (Ruff)
         run: ruff check .
       - name: Type check (mypy)
-        working-directory: ${{ matrix.lab }}
-        run: mypy ${{ (matrix.lab == 'lab1' || matrix.lab == 'lab2') && 'main.py src tests' || 'src' }}
-      - name: Tests with coverage
-        working-directory: ${{ matrix.lab }}
-        run: pytest
-      - name: Build lab1 documentation with warnings as errors
+        run: mypy
+      - name: Tests and coverage (pytest-cov)
+        run: pytest --cov-fail-under=90.01
+      - name: Build documentation (Sphinx)
         if: matrix.lab == 'lab1'
-        working-directory: lab1
         run: python -m sphinx -W -E -b html docs docs/_build/html
 
   build:
     needs: [setup, test]
-    if: needs.setup.outputs.labs != '[]'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        lab: ${{ fromJSON(needs.setup.outputs.labs) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install build
-        run: pip install build
-      - name: Build wheel
-        working-directory: ${{ matrix.lab }}
-        run: python -m build --wheel
-      - name: Install wheel for CLI check
-        if: matrix.lab == 'lab1' || matrix.lab == 'lab2'
-        working-directory: ${{ matrix.lab }}
-        run: |
-          python -m venv "$RUNNER_TEMP/ppois-wheel"
-          "$RUNNER_TEMP/ppois-wheel/bin/python" -m pip install --no-index dist/*.whl
-      - name: Run both lab1 machines from the installed wheel
-        if: matrix.lab == 'lab1'
-        working-directory: ${{ matrix.lab }}
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP/ppois-wheel"
-          unset PYTHONPATH
-          bin/ppois-lab1 "examples/turing_machine/unary_addition.json" |
-            grep -Fx 'Лента:   11111'
-          bin/ppois-lab1 "examples/markov_algorithms/unary_addition.json" |
-            grep -Fx 'Слово:  11111'
-          printf '1\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Лента:   1100'
-          printf '2\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Лента:   1111'
-          printf '5\n3\n0\n' | bin/ppois-lab1 | grep -Fx 'Слово:  aaaabb'
-      - name: Check production and shipping from the installed lab2 wheel
-        if: matrix.lab == 'lab2'
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP/ppois-wheel"
-          unset PYTHONPATH
-          bin/ppois-lab2 < examples/production.txt > production.log
-          grep -Fx 'Сырьё: 14 кг. Готовых деталей: 4.' production.log
-          grep -F 'Заказ Z-1 отгружен.' production.log
-          grep -Fx 'Сырьё: 14 кг. Готовых деталей: 0.' production.log
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.lab }}-dist
-          path: ${{ matrix.lab }}/dist/*.whl
-          if-no-files-found: error
-
-  standalone:
-    needs: test
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        lab: ${{ fromJSON(needs.setup.outputs.labs) }}
         os: [ubuntu-24.04, windows-latest]
+    defaults:
+      run:
+        working-directory: ${{ matrix.lab }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-          architecture: x64
       - name: Install PyInstaller
-        run: python -m pip install pyinstaller==6.22.3
-      - name: Bundle lab1 with five machine programs
-        run: >-
-          python -m PyInstaller --onefile --console --noupx --python-option "X utf8"
-          --name ppois-lab1 --paths lab1/src --add-data "lab1/examples:examples" lab1/main.py
-      - name: Bundle lab2 with the production scenario
-        run: >-
-          python -m PyInstaller --onefile --console --noupx --python-option "X utf8"
-          --name ppois-lab2 --paths lab2/src --add-data "lab2/examples:examples" lab2/main.py
-      - name: Run standalone programs outside the checkout
-        shell: python
+        run: python -m pip install -r ../requirements-build.txt
+      - name: Build executable
+        shell: bash
         run: |
-          import os
-          import subprocess
-          import tempfile
-          from pathlib import Path
-
-          def run(lab, commands, *args):
-              suffix = ".exe" if os.name == "nt" else ""
-              exe = Path("dist", f"ppois-lab{lab}{suffix}").resolve()
-              with tempfile.TemporaryDirectory() as workdir:
-                  return subprocess.run(
-                      [exe, *args], cwd=workdir, input=commands, encoding="utf-8",
-                      stdout=subprocess.PIPE, check=True, timeout=60,
-                  ).stdout
-
-          results = ["Лента:   1100", "Лента:   1111", "Лента:   11111",
-                     "Слово:  11111", "Слово:  aaaabb"]
-          for choice, expected in enumerate(results, 1):
-              output = run(1, f"{choice}\n3\n0\n")
-              assert expected in output.splitlines(), output
-          assert "Завод автомобильных деталей" in run(2, "0\n")
-          output = run(2, "", "--demo")
-          assert "Сырьё: 14 кг. Готовых деталей: 4." in output, output
-          assert "Заказ Z-1 отгружен." in output, output
-          assert "Сырьё: 14 кг. Готовых деталей: 0." in output, output
-      - uses: actions/upload-artifact@v4
+          data=()
+          if [[ -d examples ]]; then
+            data=(--add-data "examples:examples")
+          fi
+          python -m PyInstaller --onefile --console --noupx --python-option "X utf8" \
+            --name ppois-${{ matrix.lab }} --paths src "${data[@]}" main.py
+      - name: Test executable from an empty directory
+        run: python ../scripts/check_executable.py dist/ppois-${{ matrix.lab }}
+      - uses: actions/upload-artifact@v7
         with:
-          name: executables-${{ runner.os }}
-          path: dist/ppois-lab*
+          name: ${{ matrix.lab }}-${{ runner.os }}
+          path: ${{ matrix.lab }}/dist/ppois-${{ matrix.lab }}*
           if-no-files-found: error
-          compression-level: 0
 
   release:
-    needs: [build, standalone]
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/lab1-examples'
-    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          path: artifacts
-      - name: Create release
-        uses: softprops/action-gh-release@v2
+          path: programs
+          merge-multiple: true
+      - name: Publish executables to GitHub Releases
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ github.run_number }}
           target_commitish: ${{ github.sha }}
+          files: programs/ppois-lab*
           fail_on_unmatched_files: true
           body: |
-            ## Готовые программы для x64
-
-            Каждая лабораторная запускается одним файлом. Python и IDE устанавливать не нужно.
-
-            **Windows** — скачайте `ppois-lab1.exe` или `ppois-lab2.exe` и откройте нужный файл.
-
-            **Ubuntu 24.04** — скачайте `ppois-lab1` или `ppois-lab2` без расширения. В терминале из папки загрузки выполните команду для нужной работы.
-
-            ```bash
-            chmod +x ppois-lab1 && ./ppois-lab1
-            chmod +x ppois-lab2 && ./ppois-lab2
-            ```
-
-            ЛР1 открывает выбор из пяти встроенных программ. Пункт 3 в меню машины выполняет программу до остановки.
-            ЛР2 открывает меню завода. Ключ `--demo` выполняет пример от приёмки сырья до отгрузки.
-
-            Файлы `.whl` предназначены для установки через pip. Для тестов выполните `bash check.sh` из исходников с Python 3.12.
-            [Инструкция](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/README.md)
-          files: |
-            artifacts/executables-*/ppois-lab*
-            artifacts/**/*.whl
+            Для Windows скачайте программу с расширением .exe, для Ubuntu — без расширения.
+            В Linux разрешите запуск, например `chmod +x ppois-lab1`, затем выполните `./ppois-lab1`.
+            [Запуск и примеры](https://github.com/${{ github.repository }}/blob/${{ github.sha }}/README.md)

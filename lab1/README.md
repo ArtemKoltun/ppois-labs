@@ -20,31 +20,19 @@ python main.py examples/markov_algorithms/unary_addition.json
 При передаче файла интерпретация начинается сразу. Флаг `-log` включает
 пошаговый вывод, а `--interactive` открывает меню.
 
-## Запуск из wheel
+## Примеры
 
-Скачайте `ppois_lab1-0.1.3-py3-none-any.whl` из GitHub Releases.
-В папке с пакетом выполните команды для Linux.
+Без аргументов программа предлагает пять встроенных примеров.
+После выбора примера пункт 2 выполняет один шаг, пункт 3 запускает
+программу до остановки, пункт 4 показывает правила.
 
-```bash
-python3.12 -m venv ~/ppois-release/lab1
-~/ppois-release/lab1/bin/python -m pip install --no-index --upgrade ./ppois_lab1-0.1.3-py3-none-any.whl
-~/ppois-release/lab1/bin/ppois-lab1
-```
-
-Если окружение уже есть, пропустите первую команду. Без аргументов
-программа предлагает пять примеров и открывает меню выбранной машины.
-Пункт 2 выполняет один шаг, 3 запускает до остановки, 4 показывает правила.
-
-Примеры устанавливаются в `~/ppois-release/lab1/examples`. Для запуска
-с трассировкой или для работы со своим JSON можно передать путь явно.
+Для запуска со своим файлом передайте его путь. Из каталога исходников
+`lab1` после локальной сборки можно запустить примеры с трассировкой.
 
 ```bash
-cd ~/ppois-release
-./lab1/bin/ppois-lab1 lab1/examples/turing_machine/binary_increment.json -log
-./lab1/bin/ppois-lab1 lab1/examples/markov_algorithms/sort_ab.json -log
+./dist/ppois-lab1 examples/turing_machine/binary_increment.json -log
+./dist/ppois-lab1 examples/markov_algorithms/sort_ab.json -log
 ```
-
-Сборка пакета из каталога `lab1` — `python -m pip wheel --no-deps . -w dist`.
 
 ## Тесты и документация
 

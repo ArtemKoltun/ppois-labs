@@ -12,26 +12,9 @@
 программа открывает меню. Ключ `--demo` запускает встроенный пример
 производственного заказа.
 
-## Установка из wheel
-
-Нужен Python 3.12 или новее. Откройте каталог со
-скачанным пакетом и выполните команды для Linux. Если окружение уже
-создано, пропустите первую команду.
-
-```bash
-python3.12 -m venv ~/ppois-release/lab2
-~/ppois-release/lab2/bin/python -m pip install --no-index --upgrade ./ppois_lab2-0.1.2-py3-none-any.whl
-~/ppois-release/lab2/bin/ppois-lab2
-```
-
-В пакете есть пример с готовыми ответами на вопросы меню. Чтобы
-выполнить приёмку сырья, заказ, выпуск и отгрузку автоматически,
-запустите программу с перенаправлением ввода.
-
-```bash
-cd ~/ppois-release
-./lab2/bin/ppois-lab2 < lab2/examples/production.txt
-```
+Для демонстрации в Ubuntu из каталога загрузки выполните команду
+`./ppois-lab2 --demo`. В Windows используйте `.\ppois-lab2.exe --demo`
+в PowerShell. В обоих случаях пример берётся из самой программы.
 
 ## Проверка исходников
 
@@ -44,7 +27,6 @@ python -m pip install -e ".[dev]"
 pytest -q
 mypy
 ruff check .
-python -m pip wheel --no-deps . -w dist
 python main.py
 ```
 
