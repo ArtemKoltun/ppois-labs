@@ -26,6 +26,8 @@ from factory.domain.warehouse.raw_material_warehouse import RawMaterialWarehouse
 from factory.domain.workshops.quality_inspection import QualityInspection
 from factory.domain.workshops.workshop import Workshop
 
+_ADDRESS_FIELDS = ("страна", "город", "улица", "дом", "индекс")
+
 
 def build_menu(factory: Factory, department: Department) -> Menu:
     return Menu(
@@ -80,8 +82,9 @@ def _hire(department: Department) -> None:
 
 
 def _read_address() -> Address:
-    fields = ask_str("Адрес (страна, город, улица, дом, индекс): ").split(",")
-    if len(fields) != 5:
+    labels = ", ".join(_ADDRESS_FIELDS)
+    fields = ask_str(f"Адрес ({labels}): ").split(",")
+    if len(fields) != len(_ADDRESS_FIELDS):
         raise ValueError("Укажите пять полей адреса через запятую.")
     return Address(*(field.strip() for field in fields))
 
@@ -109,7 +112,8 @@ def _accept_material(factory: Factory) -> None:
 
 def _read_part(material: Material) -> Part:
     name = ask_str("Название детали: ")
-    type_name = ask_str("Тип (piston/cylinder/shaft/gear/bearing): ").lower()
+    types = "/".join(kind.value for kind in PartType)
+    type_name = ask_str(f"Тип ({types}): ").lower()
     try:
         part_type = PartType(type_name)
     except ValueError as error:

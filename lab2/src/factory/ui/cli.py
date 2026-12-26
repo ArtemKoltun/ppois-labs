@@ -8,20 +8,24 @@ from factory.domain.warehouse.raw_material_warehouse import RawMaterialWarehouse
 from factory.domain.warehouse.warehouse import Warehouse
 from factory.ui.menu import build_menu
 
+_FACTORY_ADDRESS = ("Россия", "Москва", "Заводская", "1", "101000")
+_FACTORY_NAME = "Автодеталь"
+_DEPARTMENT_NAME = "Общий отдел"
+_WAREHOUSE_AREA = 500
+_WAREHOUSE_CAPACITY = 5000
+
 
 def main() -> int:
-    address = Address("Россия", "Москва", "Заводская", "1", "101000")
-    factory = Factory("Автодеталь", address)
-    department = Department("Общий отдел")
+    address = Address(*_FACTORY_ADDRESS)
+    factory = Factory(_FACTORY_NAME, address)
+    department = Department(_DEPARTMENT_NAME)
     factory.add_department(department)
-    factory.add_warehouse(
-        RawMaterialWarehouse(Warehouse("Склад сырья", address, area=500, capacity=5000))
+    raw = Warehouse("Склад сырья", address, _WAREHOUSE_AREA, _WAREHOUSE_CAPACITY)
+    finished = Warehouse(
+        "Склад готовой продукции", address, _WAREHOUSE_AREA, _WAREHOUSE_CAPACITY
     )
-    factory.add_warehouse(
-        FinishedGoodsWarehouse(
-            Warehouse("Склад готовой продукции", address, area=500, capacity=5000)
-        )
-    )
+    factory.add_warehouse(RawMaterialWarehouse(raw))
+    factory.add_warehouse(FinishedGoodsWarehouse(finished))
     try:
         build_menu(factory, department).run()
     except (KeyboardInterrupt, EOFError):

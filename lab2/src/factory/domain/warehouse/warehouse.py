@@ -162,7 +162,7 @@ class Warehouse:
         """Проверить, полон ли склад.
 
         Returns:
-            ``True``, если загрузка выше 95%.
+            ``True``, если загрузка не ниже 95%.
         """
         return self.fill_ratio() >= _FULL_WAREHOUSE_RATIO
 

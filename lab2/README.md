@@ -7,15 +7,39 @@
 
 ## Запуск
 
-Нужен Python 3.12 или новее. Из каталога `lab2`:
+Нужен Python 3.12 или новее. Для запуска из релиза откройте каталог со
+скачанным пакетом и выполните команды для Linux. Если окружение уже
+создано, пропустите первую команду.
 
 ```bash
-python -m pip install -e ".[dev]"
-ppois-lab2
-python -m pytest
+python3.12 -m venv ~/ppois-release/lab2
+~/ppois-release/lab2/bin/python -m pip install --no-index --upgrade ./ppois_lab2-0.1.1-py3-none-any.whl
+~/ppois-release/lab2/bin/ppois-lab2
 ```
 
-Команда `python main.py` также запускает меню из исходного каталога.
+В пакете есть пример с готовыми ответами на вопросы меню. Чтобы
+выполнить приёмку сырья, заказ, выпуск и отгрузку автоматически,
+запустите программу с перенаправлением ввода.
+
+```bash
+cd ~/ppois-release
+./lab2/bin/ppois-lab2 < lab2/examples/production.txt
+```
+
+## Проверка исходников
+
+Из каталога исходников `lab2` выполните следующие команды.
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+pytest -q
+mypy
+ruff check .
+python -m pip wheel --no-deps . -w dist
+python main.py
+```
 
 ## Работа с меню
 
@@ -46,10 +70,12 @@ python -m pytest
 
 Всего **52 доменных класса**, **203 поля**, **78 ассоциаций** и
 **12 классов исключений**.
-В колонке «Поведения» перечислены **107 операций** модели. В этот список
+В колонке «Поведения» перечислены **122 операции** модели. В этот список
 входят расчёты, предметные проверки и операции, меняющие состояние.
 Геттеры, сеттеры, служебные методы и повторяющиеся правила исключены
-из списка поведений.
+из списка поведений. Например, `Order.ship` проверяет статус заказа и
+переводит его в состояние «отгружен», а `FinishedGoodsWarehouse.ship`
+проверяет доступность отгрузки и списывает детали со склада.
 
 ### Детали (`factory.domain.parts`)
 
@@ -60,7 +86,7 @@ python -m pytest
 | Cylinder | 3 | 2 | 0 | Part | `internal_volume`, `is_thin_walled` |
 | Shaft | 3 | 2 | 0 | Part | `aspect_ratio`, `is_flexible` |
 | Gear | 3 | 2 | 0 | Part | `pitch_diameter`, `is_reduction_gear` |
-| Bearing | 3 | 2 | 0 | Part | `ring_thickness` |
+| Bearing | 3 | 2 | 0 | Part | `ring_thickness`, `is_small` |
 | Specification | 5 | 3 | 3 | — | `is_strict`, `is_valid` |
 
 ### Материалы (`factory.domain.materials`)
@@ -70,9 +96,9 @@ python -m pytest
 | Material | 4 | 2 | 4 | — | `calculate_cost` |
 | Steel | 2 | 2 | 0 | Material | `is_hardened`, `is_stainless` |
 | Aluminum | 2 | 2 | 0 | Material | `is_heat_treated`, `is_lightweight` |
-| Plastic | 2 | 2 | 0 | Material | `is_recyclable` |
+| Plastic | 2 | 2 | 0 | Material | `is_recyclable`, `is_thermoplastic` |
 | Supplier | 5 | 3 | 2 | Address | `update_rating`, `is_reliable` |
-| MaterialBatch | 4 | 4 | 4 | Material, Supplier | `consume`, `add`, `is_empty` |
+| MaterialBatch | 4 | 4 | 4 | Material, Supplier | `consume`, `add`, `is_empty`, `require_quantity` |
 
 ### Оборудование (`factory.domain.equipment`)
 
@@ -80,18 +106,18 @@ python -m pytest
 |---|---|---|---|---|---|
 | Equipment | 5 | 7 | 3 | — | `start`, `stop`, `add_hours`, `is_available`, `begin_maintenance`, `finish_maintenance` |
 | Machine | 3 | 3 | 0 | Equipment | `is_high_power`, `calculate_output`, `needs_maintenance` |
-| Lathe | 2 | 2 | 0 | Machine | `can_process` |
+| Lathe | 2 | 2 | 0 | Machine | `can_process`, `is_large_lathe` |
 | MillingMachine | 2 | 2 | 0 | Machine | `is_multiaxis`, `can_process_part` |
 | CNCMachine | 3 | 3 | 0 | Machine | `can_remote_control` |
-| MaintenanceRecord | 5 | 2 | 1 | Equipment | — |
+| MaintenanceRecord | 5 | 2 | 1 | Equipment | `is_expensive` |
 
 ### Цеха и производство (`factory.domain.workshops`)
 
 | Класс | Поля | Методы | Свойства | Ассоциации (связанные классы) | Поведения |
 |---|---|---|---|---|---|
 | Workshop | 5 | 5 | 2 | — | `area_per_employee` |
-| FoundryShop | 3 | 3 | 0 | Workshop | `can_melt_steel`, `produce` |
-| MachiningShop | 2 | 3 | 0 | Workshop | `daily_capacity`, `is_round_the_clock` |
+| FoundryShop | 3 | 3 | 0 | Workshop | `can_melt_steel`, `produce`, `is_large` |
+| MachiningShop | 2 | 3 | 0 | Workshop | `daily_capacity`, `is_round_the_clock`, `is_highly_automated` |
 | AssemblyShop | 2 | 3 | 0 | Workshop | `total_lines`, `is_conveyor_type`, `can_produce_in_parallel` |
 | ProductionProcess | 4 | 4 | 2 | Part, Workshop | `is_long` |
 | ProductionOrder | 6 | 5 | 3 | Part, ProductionProcess | `estimated_hours` |
@@ -102,9 +128,9 @@ python -m pytest
 | Класс | Поля | Методы | Свойства | Ассоциации (связанные классы) | Поведения |
 |---|---|---|---|---|---|
 | Employee | 7 | 5 | 4 | Department, Money, Workshop | `raise_salary`, `go_on_vacation`, `return_from_vacation`, `ensure_available` |
-| Engineer | 3 | 3 | 0 | Employee | `is_overloaded` |
-| Technologist | 2 | 3 | 0 | Employee, ProductionProcess | — |
-| Turner | 2 | 3 | 0 | Employee, Lathe | — |
+| Engineer | 3 | 3 | 0 | Employee | `is_overloaded`, `is_senior` |
+| Technologist | 2 | 3 | 0 | Employee, ProductionProcess | `is_highly_certified` |
+| Turner | 2 | 3 | 0 | Employee, Lathe | `is_high_grade` |
 | Foreman | 3 | 4 | 0 | Employee, Workshop | `is_full_team` |
 | WorkShift | 4 | 5 | 3 | Employee | `add_employee`, `duration`, `is_night_shift` |
 
@@ -112,7 +138,7 @@ python -m pytest
 
 | Класс | Поля | Методы | Свойства | Ассоциации (связанные классы) | Поведения |
 |---|---|---|---|---|---|
-| Customer | 5 | 2 | 2 | Address | — |
+| Customer | 5 | 2 | 2 | Address | `is_company` |
 | Order | 9 | 8 | 5 | Customer, Money, Part | `total_price`, `start`, `complete`, `ship`, `cancel`, `is_active`, `require_production_deadline` |
 | Contract | 6 | 3 | 2 | Customer, Money | `is_valid` |
 | Invoice | 8 | 3 | 3 | Customer, Money, Order | `mark_paid`, `cancel`, `is_overdue` |
@@ -123,9 +149,9 @@ python -m pytest
 
 | Класс | Поля | Методы | Свойства | Ассоциации (связанные классы) | Поведения |
 |---|---|---|---|---|---|
-| Warehouse | 6 | 6 | 3 | Address, Employee | `add_load`, `remove_load`, `fill_ratio` |
+| Warehouse | 6 | 6 | 3 | Address, Employee | `add_load`, `remove_load`, `fill_ratio`, `is_full` |
 | RawMaterialWarehouse | 2 | 7 | 1 | Material, MaterialBatch, Warehouse | `accept_material`, `find_batch`, `consume`, `replenish`, `materials_count`, `has_material`, `needs_heating` |
-| FinishedGoodsWarehouse | 2 | 4 | 0 | Material, Part, Warehouse | `accept_part`, `ship` |
+| FinishedGoodsWarehouse | 2 | 4 | 0 | Material, Part, Warehouse | `accept_part`, `ship`, `parts_count` |
 | StorageUnit | 4 | 4 | 2 | — | `load`, `unload`, `is_overloaded` |
 | Batch | 5 | 3 | 2 | MaterialBatch, Part | `add_material_batch`, `total_material_used` |
 
@@ -142,7 +168,7 @@ python -m pytest
 | Класс | Поля | Методы | Свойства | Ассоциации (связанные классы) | Поведения |
 |---|---|---|---|---|---|
 | Department | 3 | 3 | 2 | Employee | `add_employee` |
-| Factory | 7 | 14 | 2 | Address, Batch, Department, Order, QualityInspection, Warehouse, Workshop | `accept_order`, `find_order`, `register_production`, `find_production_batch`, `ship_order`, `active_orders_count` |
+| Factory | 7 | 14 | 2 | Address, Batch, Department, Order, QualityInspection, Warehouse, Workshop | `accept_order`, `find_order`, `register_production`, `find_production_batch`, `ship_order`, `active_orders_count`, `find_warehouse` |
 | Statistics | 4 | 8 | 2 | Order, ProductionOrder | `record_defects`, `total_produced_quantity`, `defect_rate`, `is_high_defect_rate`, `add_production_order` |
 | Report | 4 | 3 | 2 | Employee, Statistics | — |
 
@@ -151,7 +177,7 @@ python -m pytest
 | Класс | Поля | Методы | Свойства | Ассоциации (связанные классы) | Поведения |
 |---|---|---|---|---|---|
 | Address | 5 | 1 | 5 | — | — |
-| Money | 2 | 2 | 2 | — | `add` |
+| Money | 2 | 2 | 2 | — | `add`, `multiply` |
 
 ### Перечисления (`common.enums`)
 

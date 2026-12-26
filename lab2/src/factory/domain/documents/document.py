@@ -24,6 +24,7 @@ class Document:
         _date: Дата создания.
         _author: Автор.
         _title: Заголовок.
+        _signed: Признак подписи.
     """
 
     def __init__(
@@ -88,11 +89,7 @@ class Document:
         return f"№{self._number} от {self._date}: {self._title}"
 
     def is_signed(self) -> bool:
-        """Проверить подпись (базовая реализация — всегда True).
-
-        Returns:
-            ``True``.
-        """
+        """Проверить, подписан ли документ."""
         return self._signed
 
     def sign(self) -> None:
